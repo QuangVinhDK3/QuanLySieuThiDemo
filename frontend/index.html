@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý Siêu thị Thông minh – Demo</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <h1 class="logo">QL Siêu thị<span>Demo đồ án</span></h1>
+      <nav id="menu"></nav>
+    </aside>
+    <main class="content">
+      <header class="topbar">
+        <h2 id="page-title"></h2>
+        <span class="user">Đăng nhập demo: Quản lý siêu thị</span>
+      </header>
+      <section id="page"></section>
+    </main>
+  </div>
+
+  <!-- 1. Dữ liệu mẫu dùng chung (ai cũng đọc được) -->
+  <script src="js/mock.js"></script>
+  <!-- 2. Các trang: mỗi người sửa file của mình -->
+  <script src="js/pages/pos.js"></script>
+  <script src="js/pages/khuyenmai.js"></script>
+  <script src="js/pages/kho.js"></script>
+  <script src="js/pages/muahang.js"></script>
+  <script src="js/pages/baocao.js"></script>
+  <!-- 3. Khung chung: menu và chuyển trang -->
+  <script src="js/app.js"></script>
+</body>
+</html>
