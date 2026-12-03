@@ -308,7 +308,7 @@
     <div class="topbar">
       <div class="topbar-left">
         <span class="brand">SMART MART CRM & CÔNG NỢ NCC</span>
-        <span class="badge">Phụ trách: NV05 - Phạm Thị Khánh Hòa</span>
+        <span class="badge" id="roleUserBadge">Nhân viên CSKH: Võ Ngọc Hân</span>
         <span class="badge">Chi nhánh: CN01 - TP.HCM</span>
       </div>
       <div class="tabs">
@@ -329,7 +329,7 @@
           <div class="form-grid">
             <div class="field">
               <label>Hội viên / Đối tượng (maHoiVien / maNCC)</label>
-              <select id="ticketTargetSelect" class="select">
+              <select id="ticketTargetSelect" class="select" onchange="syncTicketMember()">
                 <option>HV0012 - Trần Minh Anh (0909123456)</option>
                 <option>HV0025 - Lê Hoàng Nam (0918223344)</option>
                 <option>NCC01 - Vinamilk (Khiếu nại giao hàng)</option>
@@ -387,16 +387,16 @@
 
           <div class="summary-box">
             <div class="row-between">
-              <span>Khách hàng hội viên:</span>
-              <strong>Trần Minh Anh (HV0012)</strong>
+              <span id="crmTargetTypeLbl">Khách hàng hội viên:</span>
+              <strong id="crmTargetNameLbl">Trần Minh Anh (HV0012)</strong>
             </div>
             <div class="row-between">
-              <span>Hạng thẻ hiện tại:</span>
-              <strong>Hạng Vàng</strong>
+              <span id="crmTierTitleLbl">Hạng thẻ hiện tại:</span>
+              <strong id="crmTierLbl">Hạng Vàng</strong>
             </div>
             <div class="row-between">
-              <span>Điểm tích lũy hiện tại:</span>
-              <strong>450 điểm</strong>
+              <span id="crmPtsTitleLbl">Điểm tích lũy hiện tại:</span>
+              <strong id="crmPtsLbl">450 điểm</strong>
             </div>
             <div class="row-between total-line">
               <span>TRẠNG THÁI PHIẾU:</span>
@@ -553,8 +553,32 @@
         </tr>`).join("");
     }
 
+    function syncTicketMember() {
+      const st = STORE.getState();
+      const val = document.getElementById("ticketTargetSelect").value;
+      const code = val.split(" - ")[0].trim();
+      const mem = (st.members || []).find((m) => m.code === code);
+      if (mem) {
+        document.getElementById("crmTargetTypeLbl").textContent = "Khách hàng hội viên:";
+        document.getElementById("crmTargetNameLbl").textContent = `${mem.name} (${mem.code})`;
+        document.getElementById("crmTierTitleLbl").textContent = "Hạng thẻ hiện tại:";
+        document.getElementById("crmTierLbl").textContent = mem.tier;
+        document.getElementById("crmPtsTitleLbl").textContent = "Điểm tích lũy hiện tại:";
+        document.getElementById("crmPtsLbl").textContent = `${mem.points} điểm`;
+      } else {
+        document.getElementById("crmTargetTypeLbl").textContent = "Đối tượng Nhà cung cấp:";
+        document.getElementById("crmTargetNameLbl").textContent = val.split(" (")[0];
+        document.getElementById("crmTierTitleLbl").textContent = "Phân loại đối tác:";
+        document.getElementById("crmTierLbl").textContent = "Nhà cung cấp (NCC)";
+        document.getElementById("crmPtsTitleLbl").textContent = "Hồ sơ đối soát:";
+        document.getElementById("crmPtsLbl").textContent = "Gắn đánh giá chất lượng NCC";
+      }
+    }
+
     function syncFromStore() {
       const st = STORE.getState();
+      const role = STORE.getRoleInfo();
+      document.getElementById("roleUserBadge").textContent = `${role.label}: ${role.user}`;
       if (st.statuses.ticketStatus) {
         const stTicket = st.statuses.ticketStatus;
         document.getElementById("ticketStatusSelect").value = stTicket;
@@ -565,6 +589,7 @@
       }
       renderComplaintsTable(st);
       renderUncTable(st);
+      syncTicketMember();
       syncSupplierDebt();
     }
 

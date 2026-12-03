@@ -321,7 +321,7 @@
     <div class="topbar">
       <div class="topbar-left">
         <span class="brand">SMART MART WMS - KHO & FEFO</span>
-        <span class="badge">Nhân viên kho: NV02 - Nguyễn Trọng Tuyển</span>
+        <span class="badge" id="roleUserBadge">Nhân viên kho: Phạm Quốc Tiến</span>
         <span class="badge">Chi nhánh: CN01 - TP.HCM</span>
       </div>
       <div class="tabs">
@@ -366,11 +366,7 @@
           <div class="form-grid" style="grid-template-columns: 1.5fr 1fr 1fr 0.9fr 0.7fr 0.9fr; gap:6px; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #e2e8f0;">
             <div class="field">
               <label>Sản phẩm</label>
-              <select id="impProd" class="select">
-                <option value="SP007|Sữa hạt óc chó 180ml">SP007 - Sữa hạt óc chó</option>
-                <option value="SP005|Coca-Cola lon 330ml">SP005 - Coca-Cola 330ml</option>
-                <option value="SP003|Thịt ba rọi heo VietGAP">SP003 - Thịt ba rọi VietGAP</option>
-              </select>
+              <select id="impProd" class="select" onchange="onImportProdChange()"></select>
             </div>
             <div class="field">
               <label>Mã lô</label>
@@ -378,19 +374,19 @@
             </div>
             <div class="field">
               <label>Hạn dùng (EXP)</label>
-              <input id="impExp" class="input" type="date" value="2027-08-27" />
+              <input id="impExp" class="input" type="date" value="2026-12-06" />
             </div>
             <div class="field">
               <label>Vị trí</label>
-              <input id="impLoc" class="input" type="text" value="KHO-A2-T1" />
+              <input id="impLoc" class="input" type="text" value="KHO-A1-T2" />
             </div>
             <div class="field">
               <label>SL</label>
               <input id="impQty" class="input" type="number" value="50" min="1" />
             </div>
             <div class="field">
-              <label>Đơn giá</label>
-              <input id="impPrice" class="input" type="number" value="20000" min="0" />
+              <label>Đơn giá nhập</label>
+              <input id="impPrice" class="input" type="number" value="25000" min="0" />
             </div>
           </div>
 
@@ -434,7 +430,7 @@
         <div class="panel">
           <div class="panel-title">
             <span>TỔNG HỢP & XÁC NHẬN NHẬP KHO</span>
-            <span class="pill-ok">Trạng thái: ChoXacNhan</span>
+            <span class="pill-ok" id="importStatusBadge">Trạng thái: ChoXacNhan</span>
           </div>
 
           <div class="summary-box">
@@ -574,12 +570,46 @@
     let extraMoney = 0;
     let rowCount = 2;
     let addedBatches = [];
+    let initialConfirmed = false;
 
     let fefoRows = [
-      { prod: "Sữa tươi tiệt trùng 1L", lot: "LO2611C", exp: "25/05/2027", days: 178, src: "KHO-A1-T2", dst: "KE-S02-T2", shelf: "8 / 15–40", qty: 7, done: false },
-      { prod: "Sữa tươi tiệt trùng 1L", lot: "LO2611A", exp: "06/12/2026", days: 3,   src: "KHO-A1-T1", dst: "KE-S02-T2", shelf: "8 / 15–40", qty: 25, done: false },
-      { prod: "Sữa chua uống lên men",  lot: "LO2611D", exp: "26/12/2026", days: 23,  src: "KHO-A1-T3", dst: "KE-S04-T1", shelf: "6 / 12–30", qty: 18, done: false }
+      { prod: "Sữa tươi tiệt trùng Vinamilk 1L", lot: "LO2611C", exp: "25/05/2027", days: 173, src: "KHO-A1-T2", dst: "KE-S02-T2", shelf: "8 / 15–40", qty: 7, done: false },
+      { prod: "Sữa tươi tiệt trùng Vinamilk 1L", lot: "LO2611A", exp: "06/12/2026", days: 3,   src: "KHO-A1-T1", dst: "KE-S02-T2", shelf: "8 / 15–40", qty: 25, done: false },
+      { prod: "Sữa chua uống Probi 65ml",       lot: "LO2611D", exp: "26/12/2026", days: 23,  src: "KHO-A1-T3", dst: "KE-S04-T1", shelf: "6 / 12–30", qty: 18, done: false }
     ];
+
+    function calcDaysLeft(isoDate) {
+      const today = new Date("2026-12-03T00:00:00");
+      const target = new Date(isoDate + "T00:00:00");
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function populateImportCatalog() {
+      const st = STORE.getState();
+      const sel = document.getElementById("impProd");
+      const curVal = sel.value;
+      sel.innerHTML = (st.catalog || []).filter((p) => p.daysLeft > 0).map((p) =>
+        `<option value="${p.code}" data-price="${Math.round(p.price * 0.78)}">${p.code} - ${p.name}</option>`
+      ).join("");
+      if (curVal) sel.value = curVal;
+      onImportProdChange();
+    }
+
+    function onImportProdChange() {
+      const sel = document.getElementById("impProd");
+      const opt = sel.options[sel.selectedIndex];
+      if (opt) {
+        const suggested = Number(opt.getAttribute("data-price") || 20000);
+        document.getElementById("impPrice").value = suggested;
+      }
+    }
+
+    function syncFromStore() {
+      const role = STORE.getRoleInfo();
+      document.getElementById("roleUserBadge").textContent = `${role.label}: ${role.user}`;
+      populateImportCatalog();
+      renderFefoTable();
+    }
 
     function renderFefoTable() {
       const tbody = document.getElementById("fefoBody");
@@ -621,14 +651,16 @@
     }
 
     function addBatchRow() {
-      const prodParts = document.getElementById("impProd").value.split("|");
-      const spCode = prodParts[0];
-      const spName = prodParts[1];
+      const st = STORE.getState();
+      const spCode = document.getElementById("impProd").value;
+      const prodObj = (st.catalog || []).find((p) => p.code === spCode);
+      const spName = prodObj ? prodObj.name : spCode;
       const code = document.getElementById("impLot").value.trim() || ("LO2612-" + (rowCount + 1));
-      const expRaw = document.getElementById("impExp").value || "2027-08-27";
+      const expRaw = document.getElementById("impExp").value || "2026-12-06";
       const expParts = expRaw.split("-");
       const expFmt = expParts.length === 3 ? `${expParts[2]}/${expParts[1]}/${expParts[0]}` : expRaw;
-      const loc = document.getElementById("impLoc").value.trim() || "KHO-A2-T1";
+      const daysLeft = calcDaysLeft(expRaw);
+      const loc = document.getElementById("impLoc").value.trim() || "KHO-A1-T2";
       const qty = Math.max(1, Number(document.getElementById("impQty").value || 1));
       const unitPrice = Math.max(0, Number(document.getElementById("impPrice").value || 0));
       const lineTotal = qty * unitPrice;
@@ -636,14 +668,23 @@
       rowCount += 1;
       extraQty += qty;
       extraMoney += lineTotal;
-      addedBatches.push({ code: code, product: spName, qty: qty, exp: expFmt, loc: loc });
+      addedBatches.push({
+        spCode: spCode,
+        code: code,
+        product: spName,
+        qty: qty,
+        exp: expFmt,
+        daysLeft: daysLeft,
+        loc: loc,
+        val: lineTotal
+      });
 
       const tbody = document.getElementById("batchBody");
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><strong>${spName}</strong><br /><span style="color:#64748b;">${spCode}</span></td>
         <td><strong>${code}</strong></td>
-        <td>NSX: 03/12/2026<br /><strong>EXP: ${expFmt}</strong></td>
+        <td>NSX: 03/12/2026<br /><strong>EXP: ${expFmt}</strong>${daysLeft <= 5 ? ` <span style="color:#ea580c;font-size:11px;">(Còn ${daysLeft}d)</span>` : ""}</td>
         <td><span class="pill-loc">${loc}</span></td>
         <td class="num">${qty}</td>
         <td class="num">${unitPrice.toLocaleString("vi-VN")}</td>
@@ -654,25 +695,60 @@
       document.getElementById("batchCount").textContent = rowCount + " lô";
       document.getElementById("totalQty").textContent = (200 + extraQty) + " đơn vị";
       document.getElementById("totalImport").textContent = (4320000 + extraMoney).toLocaleString("vi-VN") + "đ";
+      document.getElementById("importStatusBadge").textContent = "Trạng thái: ChoXacNhan";
       document.getElementById("impLot").value = "LO2612-" + (rowCount + 1);
-      setMsg("msg1", `Đã thêm lô ${code} (${qty} ${spName}) vào phiếu nhập`);
+      setMsg("msg1", `Đã thêm lô ${code} (${qty} ${spName}, EXP còn ${daysLeft} ngày) vào phiếu nhập`);
     }
 
     function confirmImport() {
       const st = STORE.getState();
-      const importedQty = 200 + extraQty;
-      const importedVal = 4320000 + extraMoney;
-      st.kpis.totalStock += importedQty;
-      addedBatches.forEach((b) => st.batches.unshift(b));
+      if (initialConfirmed && addedBatches.length === 0) {
+        setMsg("msg1", "Phiếu nhập hiện tại đã xác nhận. Hãy bấm '+ Thêm dòng lô hàng' để nhập thêm lô mới!");
+        return;
+      }
+
+      const addQty = (initialConfirmed ? 0 : 200) + addedBatches.reduce((s, b) => s + b.qty, 0);
+      const addVal = (initialConfirmed ? 0 : 4320000) + addedBatches.reduce((s, b) => s + b.val, 0);
+      st.kpis.totalStock += addQty;
+
+      addedBatches.forEach((b) => {
+        st.batches.unshift({ spCode: b.spCode, code: b.code, product: b.product, qty: b.qty, exp: b.exp, daysLeft: b.daysLeft, loc: b.loc });
+        if (b.daysLeft > 0 && b.daysLeft <= 5) {
+          st.kpis.nearExpiryLots += 1;
+        }
+        fefoRows.push({
+          prod: b.product,
+          lot: b.code,
+          exp: b.exp,
+          days: b.daysLeft,
+          src: b.loc,
+          dst: "KE-S02-T2",
+          shelf: "10 / 15–50",
+          qty: Math.min(b.qty, 25),
+          done: false
+        });
+        const catItem = (st.catalog || []).find((p) => p.code === b.spCode);
+        if (catItem && b.daysLeft > 0 && (catItem.daysLeft <= 0 || b.daysLeft < catItem.daysLeft)) {
+          catItem.lot = b.code;
+          catItem.exp = b.exp;
+          catItem.daysLeft = b.daysLeft;
+          catItem.markdownEligible = b.daysLeft <= 10 ? true : catItem.markdownEligible;
+        }
+      });
+
+      initialConfirmed = true;
       addedBatches = [];
+      sortFefoRoute();
+      document.getElementById("importStatusBadge").textContent = "Trạng thái: DaNhapKho";
+
       STORE.addLog(
         "IMPORT_BATCH",
         "PhieuNhapKho",
         "PN20261128005",
-        `Xác nhận nhập ${rowCount} lô (+${importedQty} ĐVT), tổng trị giá ${importedVal.toLocaleString("vi-VN")}đ`
+        `Xác nhận nhập (+${addQty} ĐVT), tổng trị giá ${addVal.toLocaleString("vi-VN")}đ · Đã đồng bộ lộ trình FEFO & POS`
       );
       STORE.save("import_batch");
-      setMsg("msg1", `Đã xác nhận phiếu PN20261128005 (+${importedQty} ĐVT vào tồn kho) & ghi Audit Log!`);
+      setMsg("msg1", `Đã xác nhận nhập (+${addQty} ĐVT), đồng bộ sang Tab FEFO, Dynamic Markdown & POS!`);
     }
 
     function confirmFefo() {
@@ -693,6 +769,8 @@
       document.getElementById(id).textContent = text;
     }
 
+    STORE.onSync(syncFromStore);
+    syncFromStore();
     sortFefoRoute();
   </script>
 </body>

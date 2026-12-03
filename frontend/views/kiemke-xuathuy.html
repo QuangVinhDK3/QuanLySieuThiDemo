@@ -355,7 +355,7 @@
     <div class="topbar">
       <div class="topbar-left">
         <span class="brand">SMART MART WMS - KIỂM KÊ MÙ & XUẤT HỦY</span>
-        <span class="badge">Nhân viên thực hiện: NV02 - Nguyễn Trọng Tuyển</span>
+        <span class="badge" id="roleUserBadge">Nhân viên kho: Phạm Quốc Tiến</span>
         <span class="badge">Chi nhánh: CN01 - TP.HCM</span>
       </div>
       <div class="tabs">
@@ -586,6 +586,8 @@
 
     function syncFromStore() {
       const st = STORE.getState();
+      const role = STORE.getRoleInfo();
+      document.getElementById("roleUserBadge").textContent = `${role.label}: ${role.user}`;
       if (st.statuses.auditStatus) {
         document.getElementById("auditStatusInput").value = st.statuses.auditStatus;
       }

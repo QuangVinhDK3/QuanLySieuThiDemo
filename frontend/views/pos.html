@@ -459,7 +459,7 @@
       <div class="topbar-left">
         <span class="brand">SMART MART POS</span>
         <span class="badge badge-shift">Mã ca: CA2026112801</span>
-        <span class="badge badge-shift">Thu ngân: NV01 - La Quang Vinh</span>
+        <span class="badge badge-shift" id="roleUserBadge">Thu ngân: Mai Thúy Vy</span>
         <span class="badge badge-online" id="netBadge">● Online | Sync Ready</span>
       </div>
       <div class="topbar-actions">
@@ -685,6 +685,8 @@
 
     function syncFromStore() {
       const st = STORE.getState();
+      const role = STORE.getRoleInfo();
+      document.getElementById("roleUserBadge").textContent = `${role.label}: ${role.user}`;
       populateCatalogSuggestions();
       renderMemberUI(activeMember || st.member);
       document.getElementById("restoreHoldBtn").textContent = `Phục hồi (${(st.heldCarts || []).length})`;

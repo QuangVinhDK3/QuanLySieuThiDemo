@@ -359,7 +359,7 @@
     <div class="topbar">
       <div class="topbar-left">
         <span class="brand">SMART MART PRICING & PROMO ENGINE</span>
-        <span class="badge">Quản lý siêu thị: QL01 - Mai Thúy Vy</span>
+        <span class="badge" id="roleUserBadge">Quản lý siêu thị: Nguyễn Trọng Tuyển</span>
         <span class="badge">Chi nhánh: CN01 - TP.HCM</span>
       </div>
       <div class="tabs">
@@ -374,7 +374,7 @@
         <div class="panel">
           <div class="panel-title">
             <span>CẤU HÌNH QUY TẮC DYNAMIC MARKDOWN (QuyTacDynamicMarkdown)</span>
-            <span style="color:#64748b; font-size:12px;">Mã quy tắc: QTDM20261101 · Phiên bản: v3</span>
+            <span id="ruleVersionLbl" style="color:#64748b; font-size:12px;">Mã quy tắc: QTDM20261101 · Phiên bản: v3</span>
           </div>
 
           <div class="form-grid">
@@ -426,29 +426,7 @@
                   <th>Ghi chú áp dụng tại POS</th>
                 </tr>
               </thead>
-              <tbody id="tierBody">
-                <tr class="tier-urgent">
-                  <td><strong>Bậc 1</strong></td>
-                  <td class="num"><input class="input-sm" type="number" value="1" style="width:68px; text-align:right;" /></td>
-                  <td class="num"><input class="input-sm" type="number" value="2" style="width:68px; text-align:right;" /></td>
-                  <td class="num"><input id="rate1" class="input-sm" type="number" value="35" style="width:68px; text-align:right;" onchange="calcMarkdownPreview()" /></td>
-                  <td><span class="pill-orange">Cận date khẩn cấp (-35%)</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Bậc 2</strong></td>
-                  <td class="num"><input class="input-sm" type="number" value="3" style="width:68px; text-align:right;" /></td>
-                  <td class="num"><input class="input-sm" type="number" value="5" style="width:68px; text-align:right;" /></td>
-                  <td class="num"><input id="rate2" class="input-sm" type="number" value="20" style="width:68px; text-align:right;" onchange="calcMarkdownPreview()" /></td>
-                  <td><span class="pill-orange">Cận date mức 2 (-20%)</span></td>
-                </tr>
-                <tr>
-                  <td><strong>Bậc 3</strong></td>
-                  <td class="num"><input class="input-sm" type="number" value="6" style="width:68px; text-align:right;" /></td>
-                  <td class="num"><input class="input-sm" type="number" value="10" style="width:68px; text-align:right;" /></td>
-                  <td class="num"><input id="rate3" class="input-sm" type="number" value="10" style="width:68px; text-align:right;" onchange="calcMarkdownPreview()" /></td>
-                  <td><span class="pill-ok">Khuyến khích tiêu thụ sớm (-10%)</span></td>
-                </tr>
-              </tbody>
+              <tbody id="tierBody"></tbody>
             </table>
           </div>
         </div>
@@ -480,6 +458,20 @@
               <span>GIÁ BÁN THỰC TẾ (MAX với giaSan):</span>
               <span id="finalMarkdownPrice">25.600đ</span>
             </div>
+          </div>
+
+          <div class="table-wrap" style="max-height:175px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lô / Sản phẩm cận date</th>
+                  <th class="num">Còn</th>
+                  <th class="num">Giá gốc</th>
+                  <th class="num">Áp dụng POS</th>
+                </tr>
+              </thead>
+              <tbody id="nearLotSimBody"></tbody>
+            </table>
           </div>
 
           <div class="note-card">
@@ -621,16 +613,53 @@
 
   <script src="../js/store.js"></script>
   <script>
-    let tierCount = 3;
+    function renderTierTable(tiers) {
+      const tbody = document.getElementById("tierBody");
+      tbody.innerHTML = (tiers || []).map((t, i) => `
+        <tr class="${i === 0 ? "tier-urgent" : ""}">
+          <td><strong>Bậc ${i + 1}</strong></td>
+          <td class="num"><input class="input-sm tier-min" type="number" min="1" value="${t.min}" style="width:68px; text-align:right;" oninput="calcMarkdownPreview()" /></td>
+          <td class="num"><input class="input-sm tier-max" type="number" min="1" value="${t.max}" style="width:68px; text-align:right;" oninput="calcMarkdownPreview()" /></td>
+          <td class="num"><input class="input-sm tier-rate" type="number" min="0" max="100" value="${t.rate}" style="width:68px; text-align:right;" oninput="calcMarkdownPreview()" /></td>
+          <td><span class="${i < 2 ? "pill-orange" : "pill-ok"}">${i === 0 ? "Cận date khẩn cấp" : i === 1 ? "Cận date mức 2" : "Tiêu thụ sớm"} (-${t.rate}%)</span></td>
+        </tr>`).join("");
+    }
+
+    function readTiersFromUI() {
+      const rows = Array.from(document.querySelectorAll("#tierBody tr"));
+      return rows.map((tr) => ({
+        min: Math.max(1, Number(tr.querySelector(".tier-min").value || 1)),
+        max: Math.max(1, Number(tr.querySelector(".tier-max").value || 1)),
+        rate: Math.max(0, Math.min(100, Number(tr.querySelector(".tier-rate").value || 0)))
+      }));
+    }
+
+    function renderNearLotSimulation(tiers, floorPrice) {
+      const st = STORE.getState();
+      const nearItems = (st.catalog || []).filter((p) => p.daysLeft > 0 && p.daysLeft <= 10);
+      const tbody = document.getElementById("nearLotSimBody");
+      tbody.innerHTML = nearItems.map((p) => {
+        const tier = tiers.find((t) => p.daysLeft >= t.min && p.daysLeft <= t.max);
+        const rate = tier ? tier.rate : 0;
+        const raw = Math.round(p.price * (1 - rate / 100));
+        const finalP = rate > 0 ? Math.max(raw, floorPrice) : p.price;
+        return `
+          <tr>
+            <td><strong>${p.lot}</strong> · ${p.name}</td>
+            <td class="num"><span class="${p.daysLeft <= 3 ? "pill-orange" : "pill-ok"}">${p.daysLeft}d</span></td>
+            <td class="num">${p.price.toLocaleString("vi-VN")}đ</td>
+            <td class="num"><strong style="color:#0f766e;">${finalP.toLocaleString("vi-VN")}đ</strong> <span style="font-size:10.5px;color:#ea580c;">(-${rate}%)</span></td>
+          </tr>`;
+      }).join("");
+    }
 
     function syncFromStore() {
       const st = STORE.getState();
+      const role = STORE.getRoleInfo();
+      document.getElementById("roleUserBadge").textContent = `${role.label}: ${role.user}`;
+      document.getElementById("ruleVersionLbl").textContent = `Mã quy tắc: ${st.markdown.ruleCode} · Phiên bản: v${st.markdown.version}`;
       document.getElementById("floorPriceInput").value = st.markdown.floorPrice;
-      if (st.markdown.tiers && st.markdown.tiers.length >= 3) {
-        document.getElementById("rate1").value = st.markdown.tiers[0].rate;
-        document.getElementById("rate2").value = st.markdown.tiers[1].rate;
-        document.getElementById("rate3").value = st.markdown.tiers[2].rate;
-      }
+      renderTierTable(st.markdown.tiers);
       document.getElementById("maxBudgetInput").value = st.promo.maxBudget;
       document.getElementById("usedBudgetInput").value = st.promo.usedBudget;
       calcMarkdownPreview();
@@ -648,17 +677,16 @@
       const basePrice = 32000;
       const floorPrice = Math.max(0, Number(document.getElementById("floorPriceInput").value || 0));
       const days = Number(document.getElementById("simDaysSelect").value);
-      let rate = 0;
-
-      if (days <= 2) rate = Number(document.getElementById("rate1").value || 0);
-      else if (days <= 5) rate = Number(document.getElementById("rate2").value || 0);
-      else rate = Number(document.getElementById("rate3").value || 0);
+      const tiers = readTiersFromUI();
+      const matched = tiers.find((t) => days >= t.min && days <= t.max);
+      const rate = matched ? matched.rate : 0;
 
       const discounted = Math.round(basePrice * (1 - rate / 100));
-      const finalPrice = Math.max(discounted, floorPrice);
+      const finalPrice = rate > 0 ? Math.max(discounted, floorPrice) : basePrice;
 
       document.getElementById("rawDiscountPrice").textContent = discounted.toLocaleString("vi-VN") + "đ (-" + rate + "%)";
       document.getElementById("finalMarkdownPrice").textContent = finalPrice.toLocaleString("vi-VN") + "đ";
+      renderNearLotSimulation(tiers, floorPrice);
     }
 
     function saveMarkdownRule() {
@@ -670,15 +698,16 @@
       }
       const st = STORE.getState();
       st.markdown.floorPrice = Math.max(0, Number(document.getElementById("floorPriceInput").value || 0));
+      st.markdown.tiers = readTiersFromUI();
       st.markdown.version += 1;
-      st.markdown.tiers[0].rate = Number(document.getElementById("rate1").value || 0);
-      st.markdown.tiers[1].rate = Number(document.getElementById("rate2").value || 0);
-      st.markdown.tiers[2].rate = Number(document.getElementById("rate3").value || 0);
+      document.getElementById("ruleVersionLbl").textContent = `Mã quy tắc: ${st.markdown.ruleCode} · Phiên bản: v${st.markdown.version}`;
+      renderTierTable(st.markdown.tiers);
+      calcMarkdownPreview();
       STORE.addLog(
         "SAVE_MARKDOWN_RULE",
         "QuyTacDynamicMarkdown",
         st.markdown.ruleCode,
-        `Cập nhật v${st.markdown.version}: giá sàn ${st.markdown.floorPrice.toLocaleString("vi-VN")}đ (${st.markdown.tiers.map((t) => t.rate + "%").join("/")})`
+        `Cập nhật v${st.markdown.version}: giá sàn ${st.markdown.floorPrice.toLocaleString("vi-VN")}đ (${st.markdown.tiers.map((t) => t.min + "-" + t.max + "d:" + t.rate + "%").join(", ")})`
       );
       STORE.save("save_markdown");
       const el = document.getElementById("msgMd");
@@ -687,18 +716,12 @@
     }
 
     function addTierRow() {
-      tierCount += 1;
-      const tbody = document.getElementById("tierBody");
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td><strong>Bậc ${tierCount}</strong></td>
-        <td class="num"><input class="input-sm" type="number" value="11" style="width:68px; text-align:right;" /></td>
-        <td class="num"><input class="input-sm" type="number" value="14" style="width:68px; text-align:right;" /></td>
-        <td class="num"><input class="input-sm" type="number" value="5" style="width:68px; text-align:right;" /></td>
-        <td><span class="pill-ok">Bậc giảm mở rộng (-5%)</span></td>
-      `;
-      tbody.appendChild(tr);
-      setMsg("msgMd", "Đã thêm Bậc " + tierCount + " vào quy tắc Dynamic Markdown");
+      const tiers = readTiersFromUI();
+      const lastMax = tiers.length ? tiers[tiers.length - 1].max : 10;
+      tiers.push({ min: lastMax + 1, max: lastMax + 4, rate: 5 });
+      renderTierTable(tiers);
+      calcMarkdownPreview();
+      setMsg("msgMd", "Đã thêm Bậc " + tiers.length + " vào quy tắc Dynamic Markdown (bấm Lưu để đồng bộ sang POS)");
     }
 
     function updateBudgetBar(persist) {

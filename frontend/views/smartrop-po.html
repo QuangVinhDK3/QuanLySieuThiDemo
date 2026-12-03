@@ -358,7 +358,7 @@
     <div class="topbar">
       <div class="topbar-left">
         <span class="brand">SMART MART SRM - SMART ROP & ĐƠN ĐẶT HÀNG PO</span>
-        <span class="badge">Nhân viên mua hàng: NV03 - Phạm Quốc Tiến</span>
+        <span class="badge" id="roleUserBadge">Nhân viên mua hàng: Phạm Thị Khánh Hòa</span>
         <span class="badge">Quản lý duyệt: QL01 - Quản lý siêu thị</span>
       </div>
       <div class="tabs">
@@ -606,6 +606,8 @@
 
     function syncFromStore() {
       const st = STORE.getState();
+      const role = STORE.getRoleInfo();
+      document.getElementById("roleUserBadge").textContent = `${role.label}: ${role.user}`;
       if (st.statuses.ropStatus) {
         document.getElementById("ropStatusInput").value = st.statuses.ropStatus;
       }
