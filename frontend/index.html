@@ -99,6 +99,30 @@
       color: #fff;
     }
 
+    .nav-btn.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .nav-btn.locked:hover {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fecaca;
+    }
+
+    .rbac-toast {
+      display: none;
+      background: #fef2f2;
+      color: #b91c1c;
+      border-bottom: 1px solid #fecaca;
+      padding: 7px 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .rbac-toast.show {
+      display: block;
+    }
+
     .nav-code {
       font-size: 10px;
       background: rgba(255, 255, 255, 0.14);
@@ -244,6 +268,7 @@
         </div>
       </header>
 
+      <div id="rbacToast" class="rbac-toast"></div>
       <div class="frame-wrap">
         <iframe id="viewFrame" src="views/dashboard.html"></iframe>
       </div>
@@ -270,17 +295,41 @@
     const resetBtn = document.getElementById("resetBtn");
 
     function buildNav() {
-      navList.innerHTML = VIEWS.map((v) => `
-        <button class="nav-btn" data-key="${v.key}">
-          <span>${v.label}</span>
+      navList.innerHTML = VIEWS.map((v) => {
+        const allowed = STORE.canAccessView(v.key);
+        return `
+        <button class="nav-btn ${allowed ? "" : "locked"}" data-key="${v.key}">
+          <span>${allowed ? "" : "🔒 "}${v.label}</span>
           <span class="nav-code">${v.code}</span>
-        </button>`).join("");
+        </button>`;
+      }).join("");
 
       navList.querySelectorAll(".nav-btn").forEach((btn) => {
         btn.addEventListener("click", function () {
+          const v = VIEWS.find((x) => x.key === btn.dataset.key);
+          if (!STORE.canAccessView(btn.dataset.key)) {
+            const role = STORE.getRoleInfo();
+            showRbacToast(`Vai trò "${role.label}" không có quyền truy cập phân hệ "${v ? v.label : btn.dataset.key}" (Đã ghi Audit Log).`);
+            STORE.addLog("ACCESS_DENIED", "PhanHeHeThong", btn.dataset.key, `Vai trò ${role.label} cố truy cập ${v ? v.label : btn.dataset.key}`);
+            STORE.save("access_denied");
+            refreshShellUI(STORE.state);
+            pushStateToFrame("access_denied");
+            return;
+          }
+          hideRbacToast();
           location.hash = "#" + btn.dataset.key;
         });
       });
+    }
+
+    function showRbacToast(msg) {
+      const el = document.getElementById("rbacToast");
+      el.textContent = msg;
+      el.classList.add("show");
+    }
+
+    function hideRbacToast() {
+      document.getElementById("rbacToast").classList.remove("show");
     }
 
     function buildRoles() {
@@ -293,12 +342,24 @@
 
       roleSelect.addEventListener("change", function () {
         STORE.setRole(roleSelect.value);
+        hideRbacToast();
+        buildNav();
+        const curKey = (location.hash || "#dashboard").slice(1);
+        if (!STORE.canAccessView(curKey)) {
+          const allowed = STORE.getRoleInfo().views[0] || "pos";
+          location.hash = "#" + allowed;
+        }
+        navigate();
         pushStateToFrame("role");
       });
     }
 
     function navigate() {
-      const key = (location.hash || "#dashboard").slice(1);
+      let key = (location.hash || "#dashboard").slice(1);
+      if (!STORE.canAccessView(key)) {
+        key = STORE.getRoleInfo().views[0] || "pos";
+        location.hash = "#" + key;
+      }
       const target = VIEWS.find((v) => v.key === key) || VIEWS[0];
       pageTitle.textContent = target.label;
 
@@ -336,7 +397,7 @@
       } else if (data.type === "STORE_UPDATE" && data.state) {
         STORE.state = data.state;
         try {
-          localStorage.setItem("qlst_smart_demo_v1", JSON.stringify(STORE.state));
+          localStorage.setItem("qlst_smart_demo_v2", JSON.stringify(STORE.state));
         } catch (_) {}
         refreshShellUI(STORE.state);
       }
@@ -347,12 +408,20 @@
     });
 
     auditBadge.addEventListener("click", function () {
+      if (!STORE.canAccessView("dashboard")) {
+        const role = STORE.getRoleInfo();
+        showRbacToast(`Vai trò "${role.label}" không có quyền xem Dashboard & Audit Log.`);
+        return;
+      }
       location.hash = "#dashboard";
     });
 
     resetBtn.addEventListener("click", function () {
       STORE.reset();
+      hideRbacToast();
+      buildNav();
       refreshShellUI(STORE.state);
+      navigate();
       pushStateToFrame("reset");
     });
 

@@ -516,7 +516,7 @@
                   <th class="num">Thành tiền hàng</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody id="poBody">
                 <tr>
                   <td><strong>Sữa tươi tiệt trùng 1L</strong> <span style="color:#64748b;">(SP001)</span></td>
                   <td class="num">90</td>
@@ -554,11 +554,11 @@
           <div class="summary-box">
             <div class="row-between">
               <span>Tổng tiền hàng (tongTienHang):</span>
-              <strong>2.880.000đ</strong>
+              <strong id="poSubTotalLbl">2.880.000đ</strong>
             </div>
             <div class="row-between">
               <span>Thuế VAT (thueVAT - 8%):</span>
-              <strong>230.400đ</strong>
+              <strong id="poVatLbl">230.400đ</strong>
             </div>
             <div class="row-between">
               <span>Phí vận chuyển (phiVanChuyen):</span>
@@ -566,7 +566,7 @@
             </div>
             <div class="row-between total-line">
               <span>TỔNG THANH TOÁN PO:</span>
-              <span>3.110.400đ</span>
+              <span id="poTotalLbl">3.110.400đ</span>
             </div>
           </div>
 
@@ -589,6 +589,21 @@
 
   <script src="../js/store.js"></script>
   <script>
+    function renderPoFromDraft(st) {
+      const draft = st.poDraft;
+      if (!draft) return;
+      document.getElementById("poBody").innerHTML = draft.items.map((it) => `
+        <tr>
+          <td><strong>${it.name}</strong> <span style="color:#64748b;">(${it.code})</span></td>
+          <td class="num">${it.qty}</td>
+          <td class="num">${it.price.toLocaleString("vi-VN")}</td>
+          <td class="num"><strong>${(it.qty * it.price).toLocaleString("vi-VN")}</strong></td>
+        </tr>`).join("");
+      document.getElementById("poSubTotalLbl").textContent = draft.subtotal.toLocaleString("vi-VN") + "đ";
+      document.getElementById("poVatLbl").textContent = draft.vat.toLocaleString("vi-VN") + "đ";
+      document.getElementById("poTotalLbl").textContent = draft.total.toLocaleString("vi-VN") + "đ";
+    }
+
     function syncFromStore() {
       const st = STORE.getState();
       if (st.statuses.ropStatus) {
@@ -597,6 +612,7 @@
       if (st.statuses.poStatus) {
         document.getElementById("poStatusInput").value = st.statuses.poStatus;
       }
+      renderPoFromDraft(st);
     }
 
     function switchTab(tab, btn) {
@@ -620,37 +636,65 @@
 
     function submitRop() {
       const { totalQty, totalMoney } = recalcRop();
+      const q1 = Math.max(0, Number(document.getElementById("adj1").value || 0));
+      const q2 = Math.max(0, Number(document.getElementById("adj2").value || 0));
+      const q3 = Math.max(0, Number(document.getElementById("adj3").value || 0));
+      const items = [];
+      if (q1 > 0) items.push({ code: "SP001", name: "Sữa tươi tiệt trùng 1L", qty: q1, price: 22000 });
+      if (q2 > 0) items.push({ code: "SP004", name: "Sữa chua uống lên men",  qty: q2, price: 15000 });
+      if (q3 > 0) items.push({ code: "SP007", name: "Sữa hạt óc chó 180ml",   qty: q3, price: 18000 });
+
       const st = STORE.getState();
+      const vat = Math.round(totalMoney * 0.08);
+      st.poDraft = { supplier: "NCC01 - Vinamilk", items: items, subtotal: totalMoney, vat: vat, total: totalMoney + vat };
       st.statuses.ropStatus = "DaGuiDuyetPO";
       st.statuses.poStatus = "ChoPheDuyetPO";
       document.getElementById("ropStatusInput").value = "DaGuiDuyetPO";
       document.getElementById("poStatusInput").value = "ChoPheDuyetPO";
+      renderPoFromDraft(st);
       STORE.addLog(
         "SUBMIT_ROP",
         "PhieuDeXuatMuaHang",
         "PDX2026112804",
-        `Gửi đề xuất Smart ROP (${totalQty} ĐVT, dự kiến ${totalMoney.toLocaleString("vi-VN")}đ)`
+        `Gửi đề xuất Smart ROP (${totalQty} ĐVT, tổng PO ${(totalMoney + vat).toLocaleString("vi-VN")}đ)`
       );
       STORE.save("submit_rop");
-      document.getElementById("msgRop").textContent = "Đã lưu phiếu PDX2026112804, tạo đơn PO & ghi Audit Log!";
+      const msg = document.getElementById("msgRop");
+      msg.style.color = "";
+      msg.textContent = "Đã lưu phiếu PDX2026112804, cập nhật chi tiết sang Tab 2 (PO) & ghi Audit Log!";
     }
 
     function approvePO() {
+      if (!STORE.requireApproval("APPROVE_PO", "DonDatHangPO", "PO20261128012")) {
+        const msg = document.getElementById("msgPo");
+        msg.style.color = "#b91c1c";
+        msg.textContent = "Từ chối: Chỉ Quản lý siêu thị mới có quyền phê duyệt PO (Đã ghi Audit Log)!";
+        return;
+      }
       const st = STORE.getState();
       st.statuses.poStatus = "DaPheDuyetPO";
       st.kpis.ropAlertCount = Math.max(0, st.kpis.ropAlertCount - 1);
       document.getElementById("poStatusInput").value = "DaPheDuyetPO";
+      const totalPo = st.poDraft ? st.poDraft.total : 3110400;
       STORE.addLog(
         "APPROVE_PO",
         "DonDatHangPO",
         "PO20261128012",
-        "Phê duyệt đơn PO20261128012 (3.110.400đ), công nợ trong hạn mức"
+        `Phê duyệt đơn PO20261128012 (${totalPo.toLocaleString("vi-VN")}đ), công nợ trong hạn mức`
       );
       STORE.save("approve_po");
-      document.getElementById("msgPo").textContent = "Đã phê duyệt đơn PO20261128012, kiểm tra công nợ hợp lệ & ghi Audit Log!";
+      const msg = document.getElementById("msgPo");
+      msg.style.color = "";
+      msg.textContent = "Đã phê duyệt đơn PO20261128012, kiểm tra công nợ hợp lệ & ghi Audit Log!";
     }
 
     function rejectPO() {
+      if (!STORE.requireApproval("REJECT_PO", "DonDatHangPO", "PO20261128012")) {
+        const msg = document.getElementById("msgPo");
+        msg.style.color = "#b91c1c";
+        msg.textContent = "Từ chối: Chỉ Quản lý siêu thị mới có quyền từ chối PO (Đã ghi Audit Log)!";
+        return;
+      }
       const reason = document.getElementById("poNoteInput").value.trim() || "Chưa đạt điều kiện đặt hàng";
       const st = STORE.getState();
       st.statuses.poStatus = "TuChoiPO";
@@ -662,7 +706,9 @@
         "Từ chối đơn PO20261128012: " + reason
       );
       STORE.save("reject_po");
-      document.getElementById("msgPo").textContent = "Đã từ chối đơn PO20261128012 (" + reason + ") & ghi Audit Log!";
+      const msg = document.getElementById("msgPo");
+      msg.style.color = "";
+      msg.textContent = "Đã từ chối đơn PO20261128012 (" + reason + ") & ghi Audit Log!";
     }
 
     function setMsg(id, text) {

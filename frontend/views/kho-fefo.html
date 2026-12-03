@@ -363,6 +363,37 @@
             <button class="btn btn-secondary" onclick="addBatchRow()">+ Thêm dòng lô hàng</button>
           </div>
 
+          <div class="form-grid" style="grid-template-columns: 1.5fr 1fr 1fr 0.9fr 0.7fr 0.9fr; gap:6px; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #e2e8f0;">
+            <div class="field">
+              <label>Sản phẩm</label>
+              <select id="impProd" class="select">
+                <option value="SP007|Sữa hạt óc chó 180ml">SP007 - Sữa hạt óc chó</option>
+                <option value="SP005|Coca-Cola lon 330ml">SP005 - Coca-Cola 330ml</option>
+                <option value="SP003|Thịt ba rọi heo VietGAP">SP003 - Thịt ba rọi VietGAP</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Mã lô</label>
+              <input id="impLot" class="input" type="text" value="LO2612A" />
+            </div>
+            <div class="field">
+              <label>Hạn dùng (EXP)</label>
+              <input id="impExp" class="input" type="date" value="2027-08-27" />
+            </div>
+            <div class="field">
+              <label>Vị trí</label>
+              <input id="impLoc" class="input" type="text" value="KHO-A2-T1" />
+            </div>
+            <div class="field">
+              <label>SL</label>
+              <input id="impQty" class="input" type="number" value="50" min="1" />
+            </div>
+            <div class="field">
+              <label>Đơn giá</label>
+              <input id="impPrice" class="input" type="number" value="20000" min="0" />
+            </div>
+          </div>
+
           <div class="table-wrap">
             <table>
               <thead>
@@ -470,7 +501,7 @@
 
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong style="font-size:12.5px;">Lộ trình ưu tiên xuất lô cận date trước (FEFO)</strong>
-            <button class="btn btn-primary" onclick="setMsg('msg2', 'Đã tự động sắp xếp lộ trình FEFO theo hạn sử dụng EXP sớm nhất!')">
+            <button class="btn btn-primary" onclick="sortFefoRoute()">
               Tự động lập lộ trình FEFO
             </button>
           </div>
@@ -485,43 +516,10 @@
                   <th>Vị trí nguồn → Đích</th>
                   <th class="num">Tồn kệ / Min-Max</th>
                   <th class="num">SL cần châm</th>
+                  <th>Đã châm</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr class="fefo-top">
-                  <td><strong>#1</strong></td>
-                  <td>
-                    <strong>Sữa tươi tiệt trùng 1L</strong><br />
-                    <span class="pill-fefo">Lô: LO2611A (Ưu tiên 1)</span>
-                  </td>
-                  <td><strong>01/12/2026</strong><br /><span style="color:var(--accent-orange); font-weight:700;">Còn 3 ngày</span></td>
-                  <td><span class="pill-loc">KHO-A1-T1</span> → <span class="pill-loc">KE-S02-T2</span></td>
-                  <td class="num">8 / 15–40</td>
-                  <td class="num"><strong>25</strong></td>
-                </tr>
-                <tr>
-                  <td><strong>#2</strong></td>
-                  <td>
-                    <strong>Sữa tươi tiệt trùng 1L</strong><br />
-                    <span style="color:#64748b;">Lô: LO2611C</span>
-                  </td>
-                  <td><strong>25/05/2027</strong><br /><span style="color:#64748b;">Còn 178 ngày</span></td>
-                  <td><span class="pill-loc">KHO-A1-T2</span> → <span class="pill-loc">KE-S02-T2</span></td>
-                  <td class="num">8 / 15–40</td>
-                  <td class="num"><strong>7</strong></td>
-                </tr>
-                <tr>
-                  <td><strong>#3</strong></td>
-                  <td>
-                    <strong>Sữa chua uống lên men</strong><br />
-                    <span class="pill-fefo">Lô: LO2611D</span>
-                  </td>
-                  <td><strong>26/12/2026</strong><br /><span style="color:#64748b;">Còn 28 ngày</span></td>
-                  <td><span class="pill-loc">KHO-A1-T3</span> → <span class="pill-loc">KE-S04-T1</span></td>
-                  <td class="num">6 / 12–30</td>
-                  <td class="num"><strong>18</strong></td>
-                </tr>
-              </tbody>
+              <tbody id="fefoBody"></tbody>
             </table>
           </div>
         </div>
@@ -545,9 +543,13 @@
               <span>Cảnh báo lô sắp hết hạn:</span>
               <strong style="color:var(--accent-orange);">1 lô (LO2611A - 3 ngày)</strong>
             </div>
+            <div class="row-between">
+              <span>Đã xác nhận châm lên kệ:</span>
+              <strong id="fefoDoneLbl">0 / 3 dòng</strong>
+            </div>
             <div class="row-between total-line">
               <span>TRẠNG THÁI LỆNH:</span>
-              <span>DaLapLoTrinh</span>
+              <span id="fefoStatusLbl">DaLapLoTrinh</span>
             </div>
           </div>
 
@@ -573,6 +575,44 @@
     let rowCount = 2;
     let addedBatches = [];
 
+    let fefoRows = [
+      { prod: "Sữa tươi tiệt trùng 1L", lot: "LO2611C", exp: "25/05/2027", days: 178, src: "KHO-A1-T2", dst: "KE-S02-T2", shelf: "8 / 15–40", qty: 7, done: false },
+      { prod: "Sữa tươi tiệt trùng 1L", lot: "LO2611A", exp: "06/12/2026", days: 3,   src: "KHO-A1-T1", dst: "KE-S02-T2", shelf: "8 / 15–40", qty: 25, done: false },
+      { prod: "Sữa chua uống lên men",  lot: "LO2611D", exp: "26/12/2026", days: 23,  src: "KHO-A1-T3", dst: "KE-S04-T1", shelf: "6 / 12–30", qty: 18, done: false }
+    ];
+
+    function renderFefoTable() {
+      const tbody = document.getElementById("fefoBody");
+      tbody.innerHTML = fefoRows.map((r, i) => `
+        <tr class="${r.days <= 5 ? "fefo-top" : ""}">
+          <td><strong>#${i + 1}</strong></td>
+          <td>
+            <strong>${r.prod}</strong><br />
+            <span class="${r.days <= 5 ? "pill-fefo" : ""}" style="${r.days > 5 ? "color:#64748b;" : ""}">Lô: ${r.lot}${i === 0 ? " (Ưu tiên 1)" : ""}</span>
+          </td>
+          <td><strong>${r.exp}</strong><br /><span style="color:${r.days <= 5 ? "var(--accent-orange)" : "#64748b"};font-weight:${r.days <= 5 ? "700" : "400"};">Còn ${r.days} ngày</span></td>
+          <td><span class="pill-loc">${r.src}</span> → <span class="pill-loc">${r.dst}</span></td>
+          <td class="num">${r.shelf}</td>
+          <td class="num"><strong>${r.qty}</strong></td>
+          <td style="text-align:center;"><input type="checkbox" ${r.done ? "checked" : ""} onchange="toggleFefoDone(${i}, this.checked)" /></td>
+        </tr>`).join("");
+      const doneCount = fefoRows.filter((r) => r.done).length;
+      document.getElementById("fefoDoneLbl").textContent = `${doneCount} / ${fefoRows.length} dòng`;
+    }
+
+    function sortFefoRoute() {
+      fefoRows.sort((a, b) => a.days - b.days);
+      renderFefoTable();
+      setMsg("msg2", "Đã sắp xếp lộ trình FEFO theo hạn sử dụng EXP tăng dần (cận date nhất xuất trước)!");
+    }
+
+    function toggleFefoDone(idx, checked) {
+      if (!fefoRows[idx]) return;
+      fefoRows[idx].done = checked;
+      const doneCount = fefoRows.filter((r) => r.done).length;
+      document.getElementById("fefoDoneLbl").textContent = `${doneCount} / ${fefoRows.length} dòng`;
+    }
+
     function switchTab(tab, btn) {
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
@@ -581,22 +621,30 @@
     }
 
     function addBatchRow() {
-      rowCount += 1;
-      const qty = 50;
-      const unitPrice = 20000;
+      const prodParts = document.getElementById("impProd").value.split("|");
+      const spCode = prodParts[0];
+      const spName = prodParts[1];
+      const code = document.getElementById("impLot").value.trim() || ("LO2612-" + (rowCount + 1));
+      const expRaw = document.getElementById("impExp").value || "2027-08-27";
+      const expParts = expRaw.split("-");
+      const expFmt = expParts.length === 3 ? `${expParts[2]}/${expParts[1]}/${expParts[0]}` : expRaw;
+      const loc = document.getElementById("impLoc").value.trim() || "KHO-A2-T1";
+      const qty = Math.max(1, Number(document.getElementById("impQty").value || 1));
+      const unitPrice = Math.max(0, Number(document.getElementById("impPrice").value || 0));
       const lineTotal = qty * unitPrice;
-      const code = "LO2611E" + (rowCount > 3 ? "-" + rowCount : "");
+
+      rowCount += 1;
       extraQty += qty;
       extraMoney += lineTotal;
-      addedBatches.push({ code: code, product: "Sữa hạt óc chó 180ml", qty: qty, exp: "27/08/2027", loc: "KHO-A2-T1" });
+      addedBatches.push({ code: code, product: spName, qty: qty, exp: expFmt, loc: loc });
 
       const tbody = document.getElementById("batchBody");
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td><strong>Sữa hạt óc chó 180ml</strong><br /><span style="color:#64748b;">SP007</span></td>
+        <td><strong>${spName}</strong><br /><span style="color:#64748b;">${spCode}</span></td>
         <td><strong>${code}</strong></td>
-        <td>NSX: 27/11/2026<br /><strong>EXP: 27/08/2027</strong></td>
-        <td><span class="pill-loc">KHO-A2-T1</span></td>
+        <td>NSX: 03/12/2026<br /><strong>EXP: ${expFmt}</strong></td>
+        <td><span class="pill-loc">${loc}</span></td>
         <td class="num">${qty}</td>
         <td class="num">${unitPrice.toLocaleString("vi-VN")}</td>
         <td class="num"><strong>${lineTotal.toLocaleString("vi-VN")}</strong></td>
@@ -606,7 +654,8 @@
       document.getElementById("batchCount").textContent = rowCount + " lô";
       document.getElementById("totalQty").textContent = (200 + extraQty) + " đơn vị";
       document.getElementById("totalImport").textContent = (4320000 + extraMoney).toLocaleString("vi-VN") + "đ";
-      setMsg("msg1", "Đã thêm lô hàng mới " + code + " vào phiếu nhập");
+      document.getElementById("impLot").value = "LO2612-" + (rowCount + 1);
+      setMsg("msg1", `Đã thêm lô ${code} (${qty} ${spName}) vào phiếu nhập`);
     }
 
     function confirmImport() {
@@ -627,13 +676,14 @@
     }
 
     function confirmFefo() {
-      const st = STORE.getState();
       const zone = document.getElementById("zoneSelect").value;
+      const doneCount = fefoRows.filter((r) => r.done).length;
+      document.getElementById("fefoStatusLbl").textContent = "HoanTat";
       STORE.addLog(
         "FEFO_RESTOCK",
         "LenhChamHang",
         "LCH2026112803",
-        `Hoàn tất lộ trình châm hàng FEFO (${zone}) - 50 đơn vị từ Kho lên Quầy kệ`
+        `Hoàn tất lộ trình châm hàng FEFO (${zone}), đã châm ${doneCount}/${fefoRows.length} dòng từ Kho lên Quầy kệ`
       );
       STORE.save("fefo_restock");
       setMsg("msg2", "Đã lưu lệnh LCH2026112803, cập nhật tồn kho → quầy kệ & ghi Audit Log!");
@@ -642,6 +692,8 @@
     function setMsg(id, text) {
       document.getElementById(id).textContent = text;
     }
+
+    sortFefoRoute();
   </script>
 </body>
 </html>

@@ -636,6 +636,12 @@
     }
 
     function approveAudit() {
+      if (!STORE.requireApproval("APPROVE_BLIND_AUDIT", "PhieuKiemKe", "PKK2026112802")) {
+        const msg = document.getElementById("msgAudit");
+        msg.style.color = "#b91c1c";
+        msg.textContent = "Từ chối: Chỉ Quản lý siêu thị mới có quyền phê duyệt điều chỉnh tồn kho (Đã ghi Audit Log)!";
+        return;
+      }
       if (!revealed) revealSystemStock();
       const st = STORE.getState();
       st.statuses.auditStatus = "DaDieuChinhTon";
@@ -648,25 +654,32 @@
         `Phê duyệt kiểm kê mù, điều chỉnh tồn kho (${lastTotalDiff >= 0 ? "+" : ""}${lastTotalDiff} đơn vị)`
       );
       STORE.save("approve_audit");
-      document.getElementById("msgAudit").textContent = "Đã phê duyệt phiếu PKK2026112802, cập nhật tồn kho & ghi Audit Log!";
+      const msg = document.getElementById("msgAudit");
+      msg.style.color = "";
+      msg.textContent = "Đã phê duyệt phiếu PKK2026112802, cập nhật tồn kho & ghi Audit Log!";
     }
 
+    const extraDisposeSamples = [
+      { name: "Sữa chua uống lên men", sp: "SP004", lot: "LO2610Y", exp: "26/11/2026", loc: "KHO-A1-T3", qty: 10, price: 16500 },
+      { name: "Xà lách thủy canh Đà Lạt", sp: "SP004", lot: "LO2611EXP", exp: "01/12/2026", loc: "KE-D02-T1", qty: 4, price: 28000 },
+      { name: "Thịt ba rọi heo VietGAP", sp: "SP003", lot: "LO2611T0", exp: "02/12/2026", loc: "KHO-B01-T1", qty: 3, price: 110000 }
+    ];
+
     function addDisposeRow() {
+      const sample = extraDisposeSamples[(disposeLots - 2) % extraDisposeSamples.length];
       disposeLots += 1;
-      const qty = 10;
-      const price = 16500;
-      const val = qty * price;
-      extraDisposeQty += qty;
+      const val = sample.qty * sample.price;
+      extraDisposeQty += sample.qty;
       extraDisposeVal += val;
 
       const tbody = document.getElementById("disposeBody");
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td><strong>Sữa chua uống lên men</strong><br /><span style="color:#64748b;">SP004 · Lô: LO2610Y</span></td>
-        <td><span class="pill-exp">EXP: 26/11/2026</span></td>
-        <td><span class="pill-loc">KHO-A1-T3</span></td>
-        <td class="num">${qty}</td>
-        <td class="num">${price.toLocaleString("vi-VN")}</td>
+        <td><strong>${sample.name}</strong><br /><span style="color:#64748b;">${sample.sp} · Lô: ${sample.lot}</span></td>
+        <td><span class="pill-exp">EXP: ${sample.exp}</span></td>
+        <td><span class="pill-loc">${sample.loc}</span></td>
+        <td class="num">${sample.qty}</td>
+        <td class="num">${sample.price.toLocaleString("vi-VN")}</td>
         <td class="num"><strong>${val.toLocaleString("vi-VN")}</strong></td>
       `;
       tbody.appendChild(tr);
@@ -674,10 +687,18 @@
       document.getElementById("disposeLotCount").textContent = disposeLots + " lô";
       document.getElementById("disposeQtyCount").textContent = (21 + extraDisposeQty) + " đơn vị";
       document.getElementById("disposeTotalVal").textContent = (483000 + extraDisposeVal).toLocaleString("vi-VN") + "đ";
-      document.getElementById("msgDispose").textContent = "Đã thêm lô LO2610Y vào biên bản xuất hủy";
+      const msg = document.getElementById("msgDispose");
+      msg.style.color = "";
+      msg.textContent = `Đã thêm lô ${sample.lot} (${sample.name}) vào biên bản xuất hủy`;
     }
 
     function approveDispose() {
+      if (!STORE.requireApproval("APPROVE_DISPOSAL", "BienBanXuatHuy", "BBH2026112801")) {
+        const msg = document.getElementById("msgDispose");
+        msg.style.color = "#b91c1c";
+        msg.textContent = "Từ chối: Chỉ Quản lý siêu thị mới có quyền phê duyệt xuất hủy hàng (Đã ghi Audit Log)!";
+        return;
+      }
       const st = STORE.getState();
       const totalQty = 21 + extraDisposeQty;
       const totalVal = 483000 + extraDisposeVal;
@@ -692,7 +713,9 @@
         `Phê duyệt xuất hủy ${disposeLots} lô (-${totalQty} ĐVT), giá trị ${totalVal.toLocaleString("vi-VN")}đ`
       );
       STORE.save("approve_disposal");
-      document.getElementById("msgDispose").textContent = `Đã phê duyệt biên bản BBH2026112801 (-${totalQty} ĐVT tồn kho) & ghi Audit Log!`;
+      const msg = document.getElementById("msgDispose");
+      msg.style.color = "";
+      msg.textContent = `Đã phê duyệt biên bản BBH2026112801 (-${totalQty} ĐVT tồn kho) & ghi Audit Log!`;
     }
 
     STORE.onSync(syncFromStore);

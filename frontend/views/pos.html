@@ -421,6 +421,36 @@
       min-height: 16px;
       margin-top: 6px;
     }
+
+    .qty-ctrl { display: inline-flex; align-items: center; gap: 4px; }
+    .qty-btn {
+      width: 20px; height: 20px; border: 1px solid #cbd5e1; background: #f8fafc;
+      border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 12px; line-height: 1;
+    }
+    .qty-btn:hover { background: #e2e8f0; }
+    .rm-btn {
+      border: none; background: transparent; color: #b91c1c; cursor: pointer; font-weight: 700; margin-left: 4px;
+    }
+    .qr-box {
+      display: none; background: #f0fdfa; border: 1px dashed #0f766e; border-radius: 8px;
+      padding: 8px 10px; margin-bottom: 10px; font-size: 12px; align-items: center; gap: 10px;
+    }
+    .qr-box.show { display: flex; }
+    .qr-fake {
+      width: 58px; height: 58px; background: repeating-linear-gradient(45deg,#0f172a 0 4px,#fff 4px 8px);
+      border: 3px solid #0f766e; border-radius: 6px; flex-shrink: 0;
+    }
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .receipt-modal {
+      background: #fff; width: 380px; max-width: 100%; border-radius: 10px; padding: 16px;
+      box-shadow: 0 20px 40px rgba(15,23,42,0.25); font-size: 12.5px;
+    }
+    .receipt-head { text-align: center; border-bottom: 1px dashed #cbd5e1; padding-bottom: 8px; margin-bottom: 8px; }
+    .receipt-foot { border-top: 1px dashed #cbd5e1; padding-top: 8px; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
   </style>
 </head>
 <body>
@@ -434,8 +464,8 @@
       </div>
       <div class="topbar-actions">
         <button class="btn-ghost" id="offlineToggleBtn" onclick="toggleOfflineMode()">Chế độ Offline</button>
-        <button class="btn-ghost" onclick="notify('Đã lưu hóa đơn tạm HDTREO2026112802')">Treo hóa đơn (F7)</button>
-        <button class="btn-ghost" onclick="notify('Đang mở danh sách hóa đơn treo (1)')">Phục hồi (F8)</button>
+        <button class="btn-ghost" onclick="holdCurrentCart()">Treo hóa đơn (F7)</button>
+        <button class="btn-ghost" id="restoreHoldBtn" onclick="restoreHeldCart()">Phục hồi (0)</button>
       </div>
     </div>
 
@@ -443,10 +473,11 @@
       <!-- Left: Scan, Cart, Cross-sell -->
       <div class="panel">
         <div class="scan-row">
-          <input id="scanInput" class="input" type="text" placeholder="Quét mã vạch / Mã lô Batch No / Mã PLU cân điện tử (VD: 893456001)..." />
+          <input id="scanInput" list="productSuggestions" class="input" type="text" placeholder="Quét/chọn mã SP, Barcode hoặc PLU (thử SP003 thịt cận date, SP004 hết hạn)..." onkeydown="if(event.key==='Enter') addScannedItem()" />
+          <datalist id="productSuggestions"></datalist>
           <input id="qtyInput" class="input-sm" type="number" value="1" min="1" style="width: 72px;" />
-          <button class="btn btn-primary" onclick="addSampleItem()">+ Thêm hàng</button>
-          <button class="btn btn-secondary" onclick="notify('Đã hủy giỏ hàng hiện tại')">Hủy giỏ</button>
+          <button class="btn btn-primary" onclick="addScannedItem()">+ Thêm hàng</button>
+          <button class="btn btn-secondary" onclick="clearCart()">Hủy giỏ</button>
         </div>
 
         <div class="table-wrap">
@@ -456,49 +487,13 @@
                 <th style="width: 38px;">#</th>
                 <th>Sản phẩm / Lô hàng</th>
                 <th style="width: 64px;">ĐVT</th>
-                <th class="num" style="width: 56px;">SL</th>
-                <th class="num" style="width: 96px;">Đơn giá</th>
-                <th class="num" style="width: 92px;">Giảm giá</th>
+                <th class="num" style="width: 90px;">SL</th>
+                <th class="num" style="width: 90px;">Đơn giá</th>
+                <th class="num" style="width: 86px;">Giảm giá</th>
                 <th class="num" style="width: 108px;">Thành tiền</th>
               </tr>
             </thead>
-            <tbody id="cartBody">
-              <tr class="near-exp">
-                <td>1</td>
-                <td>
-                  <strong>Sữa tươi tiệt trùng 1L</strong> <span style="color:#64748b;">(Lô: LO2611A · EXP: 01/12/2026)</span><br />
-                  <span class="tag-markdown">Dynamic Markdown -20% (Còn 3 ngày)</span>
-                </td>
-                <td>Hộp</td>
-                <td class="num">2</td>
-                <td class="num">32.000</td>
-                <td class="num discount-text">-12.800</td>
-                <td class="num"><strong>51.200</strong></td>
-              </tr>
-              <tr>
-                <td>2</td>
-                <td>
-                  <strong>Bánh mì sandwich lát</strong> <span style="color:#64748b;">(Lô: LO2611B · EXP: 05/12/2026)</span>
-                </td>
-                <td>Gói</td>
-                <td class="num">1</td>
-                <td class="num">24.000</td>
-                <td class="num">0</td>
-                <td class="num"><strong>24.000</strong></td>
-              </tr>
-              <tr>
-                <td>3</td>
-                <td>
-                  <strong>Mứt dâu tây 250g</strong> <span style="color:#64748b;">(Lô: LO2610M · EXP: 20/05/2027)</span><br />
-                  <span class="tag-cross">Gợi ý bán chéo áp dụng</span>
-                </td>
-                <td>Hũ</td>
-                <td class="num">1</td>
-                <td class="num">38.000</td>
-                <td class="num discount-text">-3.800</td>
-                <td class="num"><strong>34.200</strong></td>
-              </tr>
-            </tbody>
+            <tbody id="cartBody"></tbody>
           </table>
         </div>
 
@@ -532,16 +527,16 @@
         <div class="section-box">
           <div class="section-heading">
             <span>KHÁCH HÀNG HỘI VIÊN (CRM) & CẤN TRỪ ĐIỂM</span>
-            <span style="font-size:11px; color:#64748b;">HV0012</span>
+            <span id="memberCodeLbl" style="font-size:11px; color:#64748b;">HV0012</span>
           </div>
           <div style="display:flex; gap:6px;">
-            <input class="input-sm" style="flex:1;" type="text" value="0909123456" placeholder="Nhập SĐT / Mã hội viên..." />
-            <button class="btn btn-secondary" onclick="notify('Đã tìm thấy hội viên HV0012: Trần Minh Anh')">Tra cứu</button>
+            <input id="memberPhoneInput" class="input-sm" style="flex:1;" type="text" value="0909123456" placeholder="Nhập SĐT (VD: 0909123456, 0912345678)..." onkeydown="if(event.key==='Enter') lookupMember()" />
+            <button class="btn btn-secondary" onclick="lookupMember()">Tra cứu</button>
           </div>
           <div class="member-meta">
             <div>
-              <strong>Trần Minh Anh</strong> <span class="tier-gold">Hạng Vàng</span><br />
-              <span style="color:#64748b;">Điểm khả dụng: <strong>450 điểm</strong> (1 điểm = 100đ)</span>
+              <strong id="memberNameLbl">Trần Minh Anh</strong> <span id="memberTierLbl" class="tier-gold">Hạng Vàng</span><br />
+              <span style="color:#64748b;">Điểm khả dụng: <strong id="memberPtsLbl">450 điểm</strong> (1 điểm = 100đ)</span>
             </div>
             <div style="text-align:right;">
               <label style="font-size:11px; color:#64748b; display:block;">Dùng điểm</label>
@@ -578,7 +573,7 @@
             </div>
             <div class="summary-row">
               <span>Giảm Dynamic Markdown:</span>
-              <span class="discount-text">-12.800đ</span>
+              <span class="discount-text" id="markdownDiscountLbl">-12.800đ</span>
             </div>
             <div class="summary-row">
               <span>Giảm khuyến mãi / Bán chéo:</span>
@@ -602,7 +597,15 @@
             <button class="pay-btn" onclick="selectPay(this, 'VietQR động')">VietQR động</button>
             <button class="pay-btn" onclick="selectPay(this, 'Thẻ POS / Ví')">Thẻ POS / Ví</button>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:12.5px;">
+          <div id="vietQrBox" class="qr-box">
+            <div class="qr-fake"></div>
+            <div>
+              <strong style="color:#0f766e;">VietQR động tự sinh</strong><br />
+              Số tiền: <strong id="qrAmountLbl">93.200đ</strong><br />
+              Nội dung: <span id="qrNoteLbl">SMARTMART POS</span>
+            </div>
+          </div>
+          <div id="cashRow" style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:12.5px;">
             <span>Tiền khách đưa:</span>
             <input id="cashGiven" class="input-sm" type="number" value="100000" style="width:130px; text-align:right;" oninput="recalc()" />
             <span>Thối lại: <strong id="changeAmount">6.800đ</strong></span>
@@ -616,22 +619,76 @@
     </div>
   </div>
 
+  <div id="receiptModal" class="modal-backdrop">
+    <div class="receipt-modal">
+      <div class="receipt-head">
+        <strong style="font-size:14px; color:#0f766e;">HÓA ĐƠN BÁN LẺ ĐIỆN TỬ</strong><br />
+        <span id="rcpMeta" style="color:#64748b; font-size:11px;"></span>
+      </div>
+      <div id="rcpItems" style="display:flex; flex-direction:column; gap:4px; max-height:180px; overflow:auto;"></div>
+      <div class="receipt-foot" id="rcpSummary"></div>
+      <button class="btn-checkout" style="margin-top:10px; padding:8px;" onclick="closeReceipt()">Đóng & Tạo đơn mới</button>
+    </div>
+  </div>
+
   <script src="../js/store.js"></script>
   <script>
-    let extraTotal = 0;
-    let extraItemsQty = 0;
     let selectedMethod = "Tiền mặt";
-    const baseGross = 129800;
-    const baseItemsQty = 4;
-    const markdownDiscount = 12800;
-    const crossBaseDiscount = 3800;
+    let activeMember = null;
+    let cart = [
+      { code: "SP001", name: "Sữa tươi tiệt trùng 1L", lot: "LO2611A", exp: "06/12/2026", daysLeft: 3, unit: "Hộp", qty: 2, price: 32000, markdownEligible: true, isCross: false, crossDiscount: 0 },
+      { code: "SP002", name: "Bánh mì sandwich lát",   lot: "LO2611B", exp: "10/12/2026", daysLeft: 7, unit: "Gói", qty: 1, price: 24000, markdownEligible: false, isCross: false, crossDiscount: 0 },
+      { code: "SP008", name: "Mứt dâu tây 250g",       lot: "LO2610M", exp: "20/05/2027", daysLeft: 168, unit: "Hũ", qty: 1, price: 38000, markdownEligible: false, isCross: true, crossDiscount: 3800 }
+    ];
 
     function fmt(n) {
       return Math.max(0, Math.round(n)).toLocaleString("vi-VN") + "đ";
     }
 
+    function populateCatalogSuggestions() {
+      const st = STORE.getState();
+      const dl = document.getElementById("productSuggestions");
+      dl.innerHTML = (st.catalog || []).map((p) =>
+        `<option value="${p.code}">${p.name} (${p.barcode}) - ${fmt(p.price)}${p.daysLeft <= 0 ? " [HẾT HẠN]" : ""}</option>`
+      ).join("");
+    }
+
+    function renderMemberUI(mem) {
+      activeMember = mem;
+      document.getElementById("memberCodeLbl").textContent = mem.code;
+      document.getElementById("memberNameLbl").textContent = mem.name;
+      document.getElementById("memberTierLbl").textContent = mem.tier;
+      document.getElementById("memberPtsLbl").textContent = mem.points + " điểm";
+      const ptsInput = document.getElementById("pointsInput");
+      ptsInput.max = mem.points;
+      if (Number(ptsInput.value) > mem.points) ptsInput.value = mem.points;
+    }
+
+    function lookupMember() {
+      const st = STORE.getState();
+      const q = document.getElementById("memberPhoneInput").value.trim();
+      if (!q) return;
+      let found = (st.members || []).find((m) => m.phone === q || m.code.toLowerCase() === q.toLowerCase());
+      if (!found) {
+        found = { code: "HV" + String((st.members || []).length + 21).padStart(4, "0"), phone: q, name: "Khách hội viên mới", tier: "Hạng Đồng", points: 0 };
+        st.members.push(found);
+        STORE.addLog("REGISTER_MEMBER", "HoiVien", found.code, `Đăng ký nhanh hội viên mới SĐT ${q} (Hạng Đồng)`);
+        STORE.save("register_member");
+        notify(`Chưa có SĐT ${q} -> Đã đăng ký nhanh ${found.code} (Hạng Đồng)!`, false);
+      } else {
+        notify(`Đã tìm thấy hội viên ${found.code}: ${found.name} (${found.tier})`, false);
+      }
+      st.member = found;
+      renderMemberUI(found);
+      recalc();
+    }
+
     function syncFromStore() {
       const st = STORE.getState();
+      populateCatalogSuggestions();
+      renderMemberUI(activeMember || st.member);
+      document.getElementById("restoreHoldBtn").textContent = `Phục hồi (${(st.heldCarts || []).length})`;
+
       const netBadge = document.getElementById("netBadge");
       const btnOff = document.getElementById("offlineToggleBtn");
       if (st.posOffline) {
@@ -647,9 +704,174 @@
         netBadge.style.borderColor = "";
         btnOff.textContent = "Chế độ Offline";
       }
-      const ptsInput = document.getElementById("pointsInput");
-      if (ptsInput) ptsInput.max = st.member.points;
+      renderCart();
+    }
+
+    function renderCart() {
+      const tbody = document.getElementById("cartBody");
+      if (cart.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">Giỏ hàng trống. Quét mã sản phẩm hoặc chọn từ danh sách gợi ý để bắt đầu.</td></tr>`;
+        recalc();
+        return;
+      }
+
+      tbody.innerHTML = cart.map((item, idx) => {
+        let mdInfo = { rate: 0, discountPerUnit: 0 };
+        if (item.markdownEligible && item.daysLeft > 0) {
+          mdInfo = STORE.calcMarkdown(item.price, item.daysLeft);
+        }
+        const rowDiscount = (mdInfo.discountPerUnit * item.qty) + (item.crossDiscount || 0);
+        const rowTotal = Math.max(0, item.price * item.qty - rowDiscount);
+        const isNear = mdInfo.rate > 0;
+        let badgeHtml = "";
+        if (isNear) {
+          badgeHtml = `<br /><span class="tag-markdown">Dynamic Markdown -${mdInfo.rate}% (Còn ${item.daysLeft} ngày)</span>`;
+        } else if (item.isCross) {
+          badgeHtml = `<br /><span class="tag-cross">Gợi ý bán chéo áp dụng</span>`;
+        }
+        return `
+          <tr class="${isNear ? "near-exp" : ""}">
+            <td>${idx + 1}</td>
+            <td>
+              <strong>${item.name}</strong> <span style="color:#64748b;">(Lô: ${item.lot} · EXP: ${item.exp})</span>
+              ${badgeHtml}
+            </td>
+            <td>${item.unit}</td>
+            <td class="num">
+              <div class="qty-ctrl">
+                <button class="qty-btn" onclick="changeQty(${idx}, -1)">-</button>
+                <span>${item.qty}</span>
+                <button class="qty-btn" onclick="changeQty(${idx}, 1)">+</button>
+                <button class="rm-btn" title="Xóa dòng" onclick="removeItem(${idx})">×</button>
+              </div>
+            </td>
+            <td class="num">${item.price.toLocaleString("vi-VN")}</td>
+            <td class="num ${rowDiscount > 0 ? "discount-text" : ""}">${rowDiscount > 0 ? "-" + rowDiscount.toLocaleString("vi-VN") : "0"}</td>
+            <td class="num"><strong>${rowTotal.toLocaleString("vi-VN")}</strong></td>
+          </tr>`;
+      }).join("");
+
       recalc();
+    }
+
+    function changeQty(idx, delta) {
+      if (!cart[idx]) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      renderCart();
+    }
+
+    function removeItem(idx) {
+      cart.splice(idx, 1);
+      renderCart();
+      notify("Đã xóa mặt hàng khỏi giỏ", false);
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+      notify("Đã hủy toàn bộ giỏ hàng hiện tại", false);
+    }
+
+    function addScannedItem() {
+      const st = STORE.getState();
+      const raw = document.getElementById("scanInput").value.trim().toLowerCase();
+      const qty = Math.max(1, Number(document.getElementById("qtyInput").value || 1));
+
+      let prod = (st.catalog || []).find((p) =>
+        p.code.toLowerCase() === raw ||
+        p.barcode.toLowerCase() === raw ||
+        p.name.toLowerCase().includes(raw)
+      );
+
+      if (!raw) prod = st.catalog.find((p) => p.code === "SP007");
+      if (!prod) {
+        notify(`Không tìm thấy mã sản phẩm "${raw}". Hãy chọn từ danh sách gợi ý!`, true);
+        return;
+      }
+
+      if (prod.daysLeft <= 0) {
+        STORE.addLog("BLOCK_EXPIRED_SALE", "LoHang", prod.lot, `Chặn bán ${prod.name} (${prod.lot}) đã hết hạn EXP ${prod.exp}`);
+        STORE.save("block_expired");
+        notify(`CẢNH BÁO: ${prod.name} (Lô ${prod.lot}) đã hết hạn – CHẶN BÁN & báo thu hồi xuất hủy!`, true);
+        return;
+      }
+
+      const existing = cart.find((c) => c.code === prod.code && !c.isCross);
+      if (existing) {
+        existing.qty += qty;
+      } else {
+        cart.push({
+          code: prod.code,
+          name: prod.name,
+          lot: prod.lot,
+          exp: prod.exp,
+          daysLeft: prod.daysLeft,
+          unit: prod.unit,
+          qty: qty,
+          price: prod.price,
+          markdownEligible: prod.markdownEligible,
+          isCross: false,
+          crossDiscount: 0
+        });
+      }
+
+      document.getElementById("scanInput").value = "";
+      renderCart();
+      notify(`Đã thêm ${qty} ${prod.unit} ${prod.name} vào giỏ hàng`, false);
+    }
+
+    function addCrossItem(name, promoPrice) {
+      const existing = cart.find((c) => c.name === name && c.isCross);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          code: "CS-" + (cart.length + 1),
+          name: name,
+          lot: "LO2611CS",
+          exp: "15/06/2027",
+          daysLeft: 190,
+          unit: "Món",
+          qty: 1,
+          price: promoPrice,
+          markdownEligible: false,
+          isCross: true,
+          crossDiscount: 0
+        });
+      }
+      renderCart();
+      notify("Đã thêm gợi ý bán chéo: " + name, false);
+    }
+
+    function holdCurrentCart() {
+      if (cart.length === 0) {
+        notify("Giỏ hàng đang trống, không thể treo hóa đơn!", true);
+        return;
+      }
+      const st = STORE.getState();
+      st.heldCarts = st.heldCarts || [];
+      st.heldCarts.push({ heldAt: new Date().toLocaleTimeString("vi-VN"), items: JSON.parse(JSON.stringify(cart)) });
+      cart = [];
+      STORE.addLog("HOLD_INVOICE", "HoaDon", "TREO-" + st.heldCarts.length, "Tạm treo hóa đơn chờ khách lấy thêm hàng");
+      STORE.save("hold_cart");
+      document.getElementById("restoreHoldBtn").textContent = `Phục hồi (${st.heldCarts.length})`;
+      renderCart();
+      notify(`Đã treo hóa đơn tạm (Tổng ${st.heldCarts.length} đơn đang treo)`, false);
+    }
+
+    function restoreHeldCart() {
+      const st = STORE.getState();
+      if (!st.heldCarts || st.heldCarts.length === 0) {
+        notify("Hiện không có hóa đơn treo nào cần phục hồi.", true);
+        return;
+      }
+      const held = st.heldCarts.pop();
+      cart = held.items || [];
+      STORE.save("restore_cart");
+      document.getElementById("restoreHoldBtn").textContent = `Phục hồi (${st.heldCarts.length})`;
+      renderCart();
+      notify(`Đã phục hồi hóa đơn treo lúc ${held.heldAt}`, false);
     }
 
     function toggleOfflineMode() {
@@ -658,27 +880,43 @@
       STORE.addLog("TOGGLE_POS_OFFLINE", "HoaDon", "POS01", st.posOffline ? "Kích hoạt POS Offline Mode" : "Khôi phục kết nối POS Online");
       STORE.save("pos_offline");
       syncFromStore();
-      notify(st.posOffline ? "Đã bật POS Offline Mode: vẫn tính tiền & đồng bộ khi có mạng" : "Đã khôi phục kết nối Online & đồng bộ dữ liệu");
+      notify(st.posOffline ? "Đã bật POS Offline Mode: vẫn tính tiền & đồng bộ khi có mạng" : "Đã khôi phục kết nối Online & đồng bộ dữ liệu", false);
     }
 
     function applyPromo() {
       const st = STORE.getState();
       if (st.promo.status === "TamDungHetNganSach") {
-        notify("Cảnh báo: Chương trình KM2026T11 đã chạm trần ngân sách (TamDungHetNganSach)!");
+        notify("Cảnh báo: Chương trình KM2026T11 đã chạm trần ngân sách (TamDungHetNganSach)!", true);
         recalc();
         return;
       }
       recalc();
-      notify("Đã kiểm tra trần ngân sách & áp dụng khuyến mãi");
+      notify("Đã kiểm tra trần ngân sách & áp dụng khuyến mãi", false);
     }
 
     function recalc() {
       const st = STORE.getState();
-      const maxPts = st.member ? st.member.points : 450;
+      const mem = activeMember || st.member;
+      const maxPts = mem ? mem.points : 0;
       const pts = Math.max(0, Math.min(maxPts, Number(document.getElementById("pointsInput").value || 0)));
       const pointMoney = pts * 100;
+
+      let gross = 0;
+      let mdDiscount = 0;
+      let crossDisc = 0;
+      let totalQty = 0;
+
+      cart.forEach((item) => {
+        gross += item.price * item.qty;
+        totalQty += item.qty;
+        if (item.markdownEligible && item.daysLeft > 0) {
+          mdDiscount += STORE.calcMarkdown(item.price, item.daysLeft).discountPerUnit * item.qty;
+        }
+        crossDisc += item.crossDiscount || 0;
+      });
+
       const selectEl = document.getElementById("promoSelect");
-      let voucherMoney = Number(selectEl.value || 0);
+      let voucherMoney = cart.length === 0 ? 0 : Number(selectEl.value || 0);
       let budgetText = "";
 
       if (selectEl.selectedIndex === 0) {
@@ -693,83 +931,38 @@
         budgetText = selectEl.options[selectEl.selectedIndex].getAttribute("data-budget");
       }
 
-      const totalPromo = crossBaseDiscount + voucherMoney;
-      const gross = baseGross + extraTotal;
-      const net = Math.max(0, gross - markdownDiscount - totalPromo - pointMoney);
+      const totalPromo = crossDisc + voucherMoney;
+      const net = Math.max(0, gross - mdDiscount - totalPromo - pointMoney);
       const cash = Number(document.getElementById("cashGiven").value || 0);
       const change = Math.max(0, cash - net);
 
       document.getElementById("promoBudget").textContent = budgetText;
       document.getElementById("grossAmount").textContent = fmt(gross);
+      document.getElementById("markdownDiscountLbl").textContent = "-" + fmt(mdDiscount);
       document.getElementById("promoDiscount").textContent = "-" + fmt(totalPromo);
       document.getElementById("pointDiscount").textContent = "-" + fmt(pointMoney);
       document.getElementById("finalAmount").textContent = fmt(net);
       document.getElementById("changeAmount").textContent = fmt(change);
-      return { net, voucherMoney, pts };
-    }
-
-    function appendRow(name, noteHtml, unit, qty, price, discount, total) {
-      const tbody = document.getElementById("cartBody");
-      const idx = tbody.rows.length + 1;
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${idx}</td>
-        <td><strong>${name}</strong> ${noteHtml}</td>
-        <td>${unit}</td>
-        <td class="num">${qty}</td>
-        <td class="num">${price.toLocaleString("vi-VN")}</td>
-        <td class="num ${discount > 0 ? "discount-text" : ""}">${discount > 0 ? "-" + discount.toLocaleString("vi-VN") : "0"}</td>
-        <td class="num"><strong>${total.toLocaleString("vi-VN")}</strong></td>
-      `;
-      tbody.appendChild(tr);
-    }
-
-    function addSampleItem() {
-      const qty = Math.max(1, Number(document.getElementById("qtyInput").value || 1));
-      const price = 18000;
-      const total = qty * price;
-      extraTotal += total;
-      extraItemsQty += qty;
-      appendRow(
-        "Nước suối tinh khiết 500ml",
-        '<span style="color:#64748b;">(Lô: LO2611W · EXP: 15/08/2027)</span>',
-        "Chai",
-        qty,
-        price,
-        0,
-        total
-      );
-      recalc();
-      notify("Đã thêm sản phẩm vào giỏ hàng");
-    }
-
-    function addCrossItem(name, promoPrice) {
-      extraTotal += promoPrice;
-      extraItemsQty += 1;
-      appendRow(
-        name,
-        '<br /><span class="tag-cross">Gợi ý bán chéo</span>',
-        "Món",
-        1,
-        promoPrice,
-        0,
-        promoPrice
-      );
-      recalc();
-      notify("Đã thêm gợi ý bán chéo: " + name);
+      document.getElementById("qrAmountLbl").textContent = fmt(net);
+      return { gross, mdDiscount, totalPromo, pointMoney, net, voucherMoney, pts, totalQty };
     }
 
     function selectPay(btn, method) {
       document.querySelectorAll(".pay-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       selectedMethod = method;
-      notify("Đã chọn phương thức thanh toán: " + method);
+      document.getElementById("vietQrBox").classList.toggle("show", method === "VietQR động");
+      document.getElementById("cashRow").style.display = method === "Tiền mặt" ? "flex" : "none";
+      notify("Đã chọn phương thức thanh toán: " + method, false);
     }
 
     function checkoutPos() {
+      if (cart.length === 0) {
+        notify("Giỏ hàng đang trống! Hãy thêm sản phẩm trước khi thanh toán.", true);
+        return;
+      }
       const st = STORE.getState();
       const calc = recalc();
-      const totalSoldQty = baseItemsQty + extraItemsQty;
       const invId = "HD20261203" + String(st.kpis.invoiceCount + 1).padStart(4, "0");
       const now = new Date();
       const pad = (n) => String(n).padStart(2, "0");
@@ -777,7 +970,7 @@
 
       st.kpis.todayRevenue += calc.net;
       st.kpis.invoiceCount += 1;
-      st.kpis.totalStock = Math.max(0, st.kpis.totalStock - totalSoldQty);
+      st.kpis.totalStock = Math.max(0, st.kpis.totalStock - calc.totalQty);
 
       if (calc.voucherMoney > 0 && document.getElementById("promoSelect").selectedIndex === 0) {
         st.promo.usedBudget += calc.voucherMoney;
@@ -787,8 +980,12 @@
         }
       }
 
-      if (calc.pts > 0 && st.member.points >= calc.pts) {
-        st.member.points = st.member.points - calc.pts + Math.floor(calc.net / 10000);
+      const mem = activeMember || st.member;
+      if (mem) {
+        const earned = Math.floor(calc.net / 10000);
+        mem.points = Math.max(0, mem.points - calc.pts + earned);
+        st.member = mem;
+        renderMemberUI(mem);
       }
 
       st.invoices.unshift({
@@ -797,22 +994,44 @@
         method: selectedMethod,
         amount: calc.net,
         offline: st.posOffline,
-        markdownSaved: markdownDiscount
+        markdownSaved: calc.mdDiscount
       });
 
       STORE.addLog(
         "CHECKOUT_POS",
         "HoaDon",
         invId,
-        `Thanh toán ${fmt(calc.net)} (${selectedMethod}${st.posOffline ? " - Offline" : ""}), trừ ${totalSoldQty} ĐVT tồn kho`
+        `Thanh toán ${fmt(calc.net)} (${selectedMethod}${st.posOffline ? " - Offline" : ""}), trừ ${calc.totalQty} ĐVT tồn kho`
       );
       STORE.save("pos_checkout");
-      recalc();
-      notify(`Đã lưu hóa đơn ${invId} (${fmt(calc.net)}), trừ tồn kho & ghi Audit Log thành công!`);
+
+      // Show Receipt Modal
+      document.getElementById("rcpMeta").textContent = `${invId} · ${timeStr} · ${selectedMethod}${st.posOffline ? " (Offline)" : ""}`;
+      document.getElementById("rcpItems").innerHTML = cart.map((item) => {
+        const md = (item.markdownEligible && item.daysLeft > 0) ? STORE.calcMarkdown(item.price, item.daysLeft).discountPerUnit * item.qty : 0;
+        const lineNet = Math.max(0, item.price * item.qty - md - (item.crossDiscount || 0));
+        return `<div style="display:flex;justify-content:space-between;"><span>${item.qty}x ${item.name}</span><strong>${fmt(lineNet)}</strong></div>`;
+      }).join("");
+      document.getElementById("rcpSummary").innerHTML = `
+        <div style="display:flex;justify-content:space-between;"><span>Tổng gốc:</span><span>${fmt(calc.gross)}</span></div>
+        <div style="display:flex;justify-content:space-between;color:#ea580c;"><span>Giảm Markdown + KM + Điểm:</span><span>-${fmt(calc.mdDiscount + calc.totalPromo + calc.pointMoney)}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:800;color:#115e59;"><span>ĐÃ THANH TOÁN:</span><span>${fmt(calc.net)}</span></div>
+      `;
+      document.getElementById("receiptModal").classList.add("show");
+      notify(`Đã lưu hóa đơn ${invId} (${fmt(calc.net)}) & ghi Audit Log!`, false);
     }
 
-    function notify(msg) {
-      document.getElementById("statusNote").textContent = msg;
+    function closeReceipt() {
+      document.getElementById("receiptModal").classList.remove("show");
+      cart = [];
+      renderCart();
+      notify("Sẵn sàng phục vụ lượt khách tiếp theo.", false);
+    }
+
+    function notify(msg, isError) {
+      const el = document.getElementById("statusNote");
+      el.style.color = isError ? "#b91c1c" : "";
+      el.textContent = msg;
     }
 
     STORE.onSync(syncFromStore);

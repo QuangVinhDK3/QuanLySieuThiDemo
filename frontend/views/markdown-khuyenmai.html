@@ -662,6 +662,12 @@
     }
 
     function saveMarkdownRule() {
+      if (!STORE.requireApproval("SAVE_MARKDOWN_RULE", "QuyTacDynamicMarkdown", "QTDM20261101")) {
+        const el = document.getElementById("msgMd");
+        el.style.color = "#b91c1c";
+        el.textContent = "Từ chối: Chỉ Quản lý siêu thị mới có quyền sửa quy tắc Dynamic Markdown (Đã ghi Audit Log)!";
+        return;
+      }
       const st = STORE.getState();
       st.markdown.floorPrice = Math.max(0, Number(document.getElementById("floorPriceInput").value || 0));
       st.markdown.version += 1;
@@ -675,7 +681,9 @@
         `Cập nhật v${st.markdown.version}: giá sàn ${st.markdown.floorPrice.toLocaleString("vi-VN")}đ (${st.markdown.tiers.map((t) => t.rate + "%").join("/")})`
       );
       STORE.save("save_markdown");
-      setMsg("msgMd", `Đã lưu quy tắc ${st.markdown.ruleCode} (v${st.markdown.version}), đồng bộ sang quầy POS & ghi Audit Log!`);
+      const el = document.getElementById("msgMd");
+      el.style.color = "";
+      el.textContent = `Đã lưu quy tắc ${st.markdown.ruleCode} (v${st.markdown.version}), đồng bộ sang quầy POS & ghi Audit Log!`;
     }
 
     function addTierRow() {
@@ -731,6 +739,12 @@
     }
 
     function savePromoConfig() {
+      if (!STORE.requireApproval("UPDATE_PROMO_BUDGET", "ChuongTrinhKhuyenMai", "KM2026T11")) {
+        const el = document.getElementById("msgPromo");
+        el.style.color = "#b91c1c";
+        el.textContent = "Từ chối: Chỉ Quản lý siêu thị mới có quyền cấu hình trần ngân sách khuyến mãi (Đã ghi Audit Log)!";
+        return;
+      }
       updateBudgetBar(true);
       const st = STORE.getState();
       STORE.addLog(
@@ -740,7 +754,9 @@
         `Cập nhật trần ngân sách ${st.promo.usedBudget.toLocaleString("vi-VN")} / ${st.promo.maxBudget.toLocaleString("vi-VN")}đ (${st.promo.status})`
       );
       STORE.save("save_promo");
-      setMsg("msgPromo", "Đã lưu cấu hình khuyến mãi KM2026T11, đồng bộ sang POS & ghi Audit Log!");
+      const el = document.getElementById("msgPromo");
+      el.style.color = "";
+      el.textContent = "Đã lưu cấu hình khuyến mãi KM2026T11, đồng bộ sang POS & ghi Audit Log!";
     }
 
     function simulateCapHit() {

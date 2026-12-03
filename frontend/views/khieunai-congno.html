@@ -329,7 +329,7 @@
           <div class="form-grid">
             <div class="field">
               <label>Hội viên / Đối tượng (maHoiVien / maNCC)</label>
-              <select class="select">
+              <select id="ticketTargetSelect" class="select">
                 <option>HV0012 - Trần Minh Anh (0909123456)</option>
                 <option>HV0025 - Lê Hoàng Nam (0918223344)</option>
                 <option>NCC01 - Vinamilk (Khiếu nại giao hàng)</option>
@@ -337,7 +337,7 @@
             </div>
             <div class="field">
               <label>Loại khiếu nại (loaiKhieuNai)</label>
-              <select class="select">
+              <select id="ticketTypeSelect" class="select">
                 <option>Chất lượng / Hạn sử dụng sản phẩm</option>
                 <option>Sai lệch giá / Khuyến mãi / Điểm hội viên</option>
                 <option>Thái độ phục vụ / Giao nhận</option>
@@ -374,22 +374,7 @@
                   <th>Trạng thái</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr class="open-ticket">
-                  <td><strong>KN2026112807</strong></td>
-                  <td>HV0012 - Trần Minh Anh</td>
-                  <td>Chất lượng / Hạn sử dụng</td>
-                  <td>28/11/2026</td>
-                  <td><span class="pill-orange" id="ticketBadge">DangXuLy</span></td>
-                </tr>
-                <tr>
-                  <td><strong>KN2026112503</strong></td>
-                  <td>HV0025 - Lê Hoàng Nam</td>
-                  <td>Sai lệch điểm hội viên</td>
-                  <td>25/11/2026</td>
-                  <td><span class="pill-ok">DaGiaiQuyet</span></td>
-                </tr>
-              </tbody>
+              <tbody id="complaintsBody"></tbody>
             </table>
           </div>
         </div>
@@ -427,6 +412,9 @@
 
           <button class="btn-action" onclick="saveTicket()">
             CẬP NHẬT PHƯƠNG ÁN & LƯU KHIẾU NẠI
+          </button>
+          <button class="btn-action" style="margin-top:6px; background:#1d4ed8;" onclick="createNewTicket()">
+            + TẠO PHIẾU KHIẾU NẠI MỚI
           </button>
           <div class="msg" id="msgTicket"></div>
         </div>
@@ -482,22 +470,7 @@
                   <th>Trạng thái</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr>
-                  <td><strong>UNC2026112804</strong></td>
-                  <td id="uncSuppCell">NCC01 - Vinamilk</td>
-                  <td>28/11/2026</td>
-                  <td class="num"><strong id="uncTableAmt">15.000.000đ</strong></td>
-                  <td><span class="pill-orange" id="uncBadge">ChoPheDuyetChi</span></td>
-                </tr>
-                <tr>
-                  <td><strong>UNC2026111501</strong></td>
-                  <td>NCC01 - Vinamilk</td>
-                  <td>15/11/2026</td>
-                  <td class="num"><strong>12.000.000đ</strong></td>
-                  <td><span class="pill-ok">DaPheDuyetChi</span></td>
-                </tr>
-              </tbody>
+              <tbody id="uncBody"></tbody>
             </table>
           </div>
         </div>
@@ -556,22 +529,42 @@
       document.getElementById(id).textContent = text;
     }
 
+    function renderComplaintsTable(st) {
+      const list = st.complaints || [];
+      document.getElementById("complaintsBody").innerHTML = list.map((c) => `
+        <tr class="${c.status === "DangXuLy" ? "open-ticket" : ""}">
+          <td><strong>${c.id}</strong></td>
+          <td>${c.target}</td>
+          <td>${c.type}</td>
+          <td>${c.date}</td>
+          <td><span class="${c.status === "DaGiaiQuyet" ? "pill-ok" : "pill-orange"}">${c.status}</span></td>
+        </tr>`).join("");
+    }
+
+    function renderUncTable(st) {
+      const list = st.uncHistory || [];
+      document.getElementById("uncBody").innerHTML = list.map((u) => `
+        <tr>
+          <td><strong>${u.id}</strong></td>
+          <td>${u.supplier}</td>
+          <td>${u.date}</td>
+          <td class="num"><strong>${fmtMoney(u.amount)}</strong></td>
+          <td><span class="${u.status === "DaPheDuyetChi" ? "pill-ok" : "pill-orange"}">${u.status}</span></td>
+        </tr>`).join("");
+    }
+
     function syncFromStore() {
       const st = STORE.getState();
       if (st.statuses.ticketStatus) {
         const stTicket = st.statuses.ticketStatus;
         document.getElementById("ticketStatusSelect").value = stTicket;
         document.getElementById("ticketSummaryStatus").textContent = stTicket;
-        const badge = document.getElementById("ticketBadge");
-        badge.textContent = stTicket;
-        badge.className = stTicket === "DaGiaiQuyet" ? "pill-ok" : "pill-orange";
       }
       if (st.statuses.uncStatus) {
         document.getElementById("uncStatusInput").value = st.statuses.uncStatus;
-        const uBadge = document.getElementById("uncBadge");
-        uBadge.textContent = st.statuses.uncStatus;
-        uBadge.className = st.statuses.uncStatus === "DaPheDuyetChi" ? "pill-ok" : "pill-orange";
       }
+      renderComplaintsTable(st);
+      renderUncTable(st);
       syncSupplierDebt();
     }
 
@@ -587,20 +580,40 @@
       const ticketSt = document.getElementById("ticketStatusSelect").value;
       const solution = document.getElementById("solutionText").value.trim();
       st.statuses.ticketStatus = ticketSt;
-
+      if (st.complaints && st.complaints.length > 0) {
+        st.complaints[0].status = ticketSt;
+      }
       document.getElementById("ticketSummaryStatus").textContent = ticketSt;
-      const badge = document.getElementById("ticketBadge");
-      badge.textContent = ticketSt;
-      badge.className = ticketSt === "DaGiaiQuyet" ? "pill-ok" : "pill-orange";
+      renderComplaintsTable(st);
 
       STORE.addLog(
         "UPDATE_COMPLAINT",
         "PhieuKhieuNai",
-        "KN2026112807",
+        st.complaints[0] ? st.complaints[0].id : "KN2026112807",
         `Cập nhật trạng thái ${ticketSt} — ${solution.slice(0, 60)}`
       );
       STORE.save("save_ticket");
-      document.getElementById("msgTicket").textContent = "Đã lưu phương án giải quyết, cập nhật phiếu KN2026112807 (" + ticketSt + ") & ghi Audit Log!";
+      document.getElementById("msgTicket").textContent = "Đã lưu phương án giải quyết, cập nhật phiếu khiếu nại (" + ticketSt + ") & ghi Audit Log!";
+    }
+
+    function createNewTicket() {
+      const st = STORE.getState();
+      const target = document.getElementById("ticketTargetSelect").value;
+      const type = document.getElementById("ticketTypeSelect").value;
+      const ticketSt = document.getElementById("ticketStatusSelect").value;
+      const newId = "KN20261203" + String((st.complaints || []).length + 1).padStart(2, "0");
+      st.complaints = st.complaints || [];
+      st.complaints.unshift({
+        id: newId,
+        target: target.split(" (")[0],
+        type: type,
+        date: "03/12/2026",
+        status: ticketSt
+      });
+      renderComplaintsTable(st);
+      STORE.addLog("CREATE_COMPLAINT", "PhieuKhieuNai", newId, `Tiếp nhận khiếu nại mới từ ${target} (${type})`);
+      STORE.save("create_ticket");
+      document.getElementById("msgTicket").textContent = `Đã tạo phiếu khiếu nại mới ${newId} & ghi Audit Log!`;
     }
 
     function syncSupplierDebt() {
@@ -608,7 +621,6 @@
       const sel = document.getElementById("suppSelect");
       const opt = sel.options[sel.selectedIndex];
       const sup = st.suppliers.find((s) => s.code === sel.value);
-      document.getElementById("uncSuppCell").textContent = sel.value;
       document.getElementById("lblLimit").textContent = sup ? fmtMoney(sup.limit) : opt.getAttribute("data-limit");
       document.getElementById("lblCurrentDebt").textContent = sup ? fmtMoney(sup.debt) : opt.getAttribute("data-debt");
       recalcUnc();
@@ -619,12 +631,17 @@
       const payAmt = Math.max(0, Number(document.getElementById("uncAmountInput").value || 0));
       const afterDebt = Math.max(0, curDebt - payAmt);
 
-      document.getElementById("uncTableAmt").textContent = fmtMoney(payAmt);
       document.getElementById("lblUncPay").textContent = fmtMoney(payAmt);
       document.getElementById("lblAfterDebt").textContent = fmtMoney(afterDebt);
     }
 
     function approveUnc() {
+      if (!STORE.requireApproval("APPROVE_UNC", "UyNhiemChi", "UNC2026112804")) {
+        const msg = document.getElementById("msgUnc");
+        msg.style.color = "#b91c1c";
+        msg.textContent = "Từ chối: Chỉ Quản lý siêu thị mới có quyền phê duyệt Ủy nhiệm chi (Đã ghi Audit Log)!";
+        return;
+      }
       const st = STORE.getState();
       const sel = document.getElementById("suppSelect");
       const sup = st.suppliers.find((s) => s.code === sel.value);
@@ -641,22 +658,30 @@
       if (sup) sup.debt = curDebt - payAmt;
       st.statuses.uncStatus = "DaPheDuyetChi";
 
+      const uncId = "UNC20261203" + String((st.uncHistory || []).length + 1).padStart(2, "0");
+      st.uncHistory = st.uncHistory || [];
+      st.uncHistory.unshift({
+        id: uncId,
+        supplier: sel.value,
+        date: "03/12/2026",
+        amount: payAmt,
+        status: "DaPheDuyetChi"
+      });
+      renderUncTable(st);
+
       const afterText = fmtMoney(curDebt - payAmt);
       document.getElementById("lblCurrentDebt").textContent = afterText;
       document.getElementById("lblAfterDebt").textContent = afterText;
       document.getElementById("uncStatusInput").value = "DaPheDuyetChi";
-      const badge = document.getElementById("uncBadge");
-      badge.textContent = "DaPheDuyetChi";
-      badge.className = "pill-ok";
 
       STORE.addLog(
         "APPROVE_UNC",
         "UyNhiemChi",
-        "UNC2026112804",
+        uncId,
         `Duyệt chi ${fmtMoney(payAmt)} cho ${sel.value}, công nợ còn ${afterText}`
       );
       STORE.save("approve_unc");
-      document.getElementById("msgUnc").textContent = `Đã phê duyệt UNC2026112804, cập nhật công nợ NCC còn ${afterText} & ghi Audit Log!`;
+      document.getElementById("msgUnc").textContent = `Đã phê duyệt ${uncId}, cập nhật công nợ NCC còn ${afterText} & ghi Audit Log!`;
     }
 
     STORE.onSync(syncFromStore);
