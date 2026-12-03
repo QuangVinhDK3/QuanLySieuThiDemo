@@ -397,7 +397,7 @@
       } else if (data.type === "STORE_UPDATE" && data.state) {
         STORE.state = data.state;
         try {
-          localStorage.setItem("qlst_smart_demo_v2", JSON.stringify(STORE.state));
+          localStorage.setItem("qlst_smart_demo_v3", JSON.stringify(STORE.state));
         } catch (_) {}
         refreshShellUI(STORE.state);
       }
