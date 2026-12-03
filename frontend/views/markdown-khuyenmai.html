@@ -384,10 +384,7 @@
             </div>
             <div class="field">
               <label>Phạm vi áp dụng (DanhMuc / SanPham)</label>
-              <select class="select">
-                <option>Danh mục: DM02 - Sữa & Đồ uống lạnh</option>
-                <option>Sản phẩm: SP001 - Sữa tươi tiệt trùng 1L</option>
-              </select>
+              <select id="mdScopeSelect" class="select" onchange="calcMarkdownPreview()"></select>
             </div>
             <div class="field">
               <label>Giá sàn bảo vệ biên lợi nhuận (giaSan)</label>
@@ -440,7 +437,7 @@
           <div class="summary-box">
             <div class="row-between">
               <span>Giá niêm yết gốc (giaNiemYet):</span>
-              <strong>32.000đ</strong>
+              <strong id="simBasePriceLbl">32.000đ</strong>
             </div>
             <div class="row-between">
               <span>Số ngày còn lại đến EXP (ngayConLaiEXP):</span>
@@ -634,10 +631,47 @@
       }));
     }
 
+    function populateScopeSelect(st) {
+      const sel = document.getElementById("mdScopeSelect");
+      const prev = sel.value;
+      const eligible = (st.catalog || []).filter((p) => p.markdownEligible && p.daysLeft > 0);
+      const opts = [
+        `<option value="ALL">Tất cả nhóm hàng áp dụng Dynamic Markdown (${eligible.length} SP)</option>`,
+        `<option value="CAT:DM_SUA">Danh mục: Sữa & Chế phẩm từ sữa</option>`,
+        `<option value="CAT:DM_TPTS">Danh mục: Thực phẩm tươi sống (Thịt / Cá / Trứng)</option>`,
+        `<option value="CAT:DM_BK">Danh mục: Bánh mì & Thực phẩm ngắn ngày</option>`,
+        ...eligible.map((p) => `<option value="SP:${p.code}">Sản phẩm: ${p.code} - ${p.name} (${p.price.toLocaleString("vi-VN")}đ)</option>`)
+      ];
+      sel.innerHTML = opts.join("");
+      if (prev && Array.from(sel.options).some((o) => o.value === prev)) {
+        sel.value = prev;
+      } else {
+        sel.value = "ALL";
+      }
+    }
+
+    function getScopedProducts(st) {
+      const val = document.getElementById("mdScopeSelect").value || "ALL";
+      const eligible = (st.catalog || []).filter((p) => p.daysLeft > 0 && p.daysLeft <= 10);
+      if (val === "ALL") return eligible;
+      if (val === "CAT:DM_SUA") return eligible.filter((p) => ["SP001", "SP008"].includes(p.code));
+      if (val === "CAT:DM_TPTS") return eligible.filter((p) => ["SP003", "SP009", "SP015"].includes(p.code));
+      if (val === "CAT:DM_BK") return eligible.filter((p) => ["SP002"].includes(p.code));
+      if (val.startsWith("SP:")) {
+        const code = val.slice(3);
+        return eligible.filter((p) => p.code === code);
+      }
+      return eligible;
+    }
+
     function renderNearLotSimulation(tiers, floorPrice) {
       const st = STORE.getState();
-      const nearItems = (st.catalog || []).filter((p) => p.daysLeft > 0 && p.daysLeft <= 10);
+      const nearItems = getScopedProducts(st);
       const tbody = document.getElementById("nearLotSimBody");
+      if (nearItems.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#64748b;">Không có lô cận date trong phạm vi đã chọn</td></tr>`;
+        return;
+      }
       tbody.innerHTML = nearItems.map((p) => {
         const tier = tiers.find((t) => p.daysLeft >= t.min && p.daysLeft <= t.max);
         const rate = tier ? tier.rate : 0;
@@ -659,6 +693,7 @@
       document.getElementById("roleUserBadge").textContent = `${role.label}: ${role.user}`;
       document.getElementById("ruleVersionLbl").textContent = `Mã quy tắc: ${st.markdown.ruleCode} · Phiên bản: v${st.markdown.version}`;
       document.getElementById("floorPriceInput").value = st.markdown.floorPrice;
+      populateScopeSelect(st);
       renderTierTable(st.markdown.tiers);
       document.getElementById("maxBudgetInput").value = st.promo.maxBudget;
       document.getElementById("usedBudgetInput").value = st.promo.usedBudget;
@@ -674,7 +709,11 @@
     }
 
     function calcMarkdownPreview() {
-      const basePrice = 32000;
+      const st = STORE.getState();
+      const scoped = getScopedProducts(st);
+      const basePrice = scoped.length > 0 ? scoped[0].price : 32000;
+      document.getElementById("simBasePriceLbl").textContent = basePrice.toLocaleString("vi-VN") + "đ";
+
       const floorPrice = Math.max(0, Number(document.getElementById("floorPriceInput").value || 0));
       const days = Number(document.getElementById("simDaysSelect").value);
       const tiers = readTiersFromUI();
