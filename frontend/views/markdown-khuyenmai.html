@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dynamic Markdown & Khuyến mãi - Hệ thống Quản lý Siêu thị Thông minh</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent-orange: #ea580c;
+      --accent-orange-bg: #fff7ed;
+      --accent-purple: #6d28d9;
+      --accent-purple-bg: #f5f3ff;
+      --accent-blue: #1d4ed8;
+      --accent-blue-bg: #eff6ff;
+      --accent-red: #b91c1c;
+      --accent-red-bg: #fef2f2;
+      --accent-amber: #b45309;
+      --accent-amber-bg: #fffbeb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+
+    .app-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    .topbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      color: #5eead4;
+    }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: #1e293b;
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .view {
+      display: none;
+      padding: 14px;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 14px;
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+
+    .input, .input-sm, .select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      background: #fff;
+      outline: none;
+    }
+
+    .input-sm {
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    .input:focus, .input-sm:focus, .select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.14);
+    }
+
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 8px 9px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    tr.tier-urgent {
+      background: var(--accent-orange-bg);
+    }
+
+    tr.budget-capped {
+      background: var(--accent-red-bg);
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-orange {
+      background: #ffedd5;
+      color: var(--accent-orange);
+      border: 1px solid #fdba74;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .pill-purple {
+      background: var(--accent-purple-bg);
+      color: var(--accent-purple);
+      border: 1px solid #ddd6fe;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .pill-ok {
+      background: #dcfce7;
+      color: var(--success);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .pill-red {
+      background: #fee2e2;
+      color: var(--accent-red);
+      border: 1px solid #fca5a5;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .summary-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12.5px;
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .total-line {
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .note-card {
+      background: var(--accent-amber-bg);
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #78350f;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent-purple);
+      transition: width 0.25s;
+    }
+
+    .progress-fill.danger {
+      background: var(--accent-red);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-action {
+      width: 100%;
+      padding: 10px;
+      font-size: 13.5px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-action:hover {
+      background: var(--primary-dark);
+    }
+
+    .msg {
+      font-size: 11.5px;
+      color: var(--success);
+      text-align: center;
+      min-height: 16px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="brand">SMART MART PRICING & PROMO ENGINE</span>
+        <span class="badge">Quản lý siêu thị: QL01 - Mai Thúy Vy</span>
+        <span class="badge">Chi nhánh: CN01 - TP.HCM</span>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('markdown', this)">1. Thiết lập quy tắc Dynamic Markdown</button>
+        <button class="tab-btn" onclick="switchTab('promo', this)">2. Khuyến mãi & Trần ngân sách</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: THIẾT LẬP QUY TẮC DYNAMIC MARKDOWN -->
+    <div id="view-markdown" class="view active">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">
+            <span>CẤU HÌNH QUY TẮC DYNAMIC MARKDOWN (QuyTacDynamicMarkdown)</span>
+            <span style="color:#64748b; font-size:12px;">Mã quy tắc: QTDM20261101 · Phiên bản: v3</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Tên quy tắc (tenQuyTac)</label>
+              <input class="input" type="text" value="Giảm giá bậc thang Sữa & Chế phẩm sữa" />
+            </div>
+            <div class="field">
+              <label>Phạm vi áp dụng (DanhMuc / SanPham)</label>
+              <select class="select">
+                <option>Danh mục: DM02 - Sữa & Đồ uống lạnh</option>
+                <option>Sản phẩm: SP001 - Sữa tươi tiệt trùng 1L</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Giá sàn bảo vệ biên lợi nhuận (giaSan)</label>
+              <input id="floorPriceInput" class="input" type="number" value="22000" onchange="calcMarkdownPreview()" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Ngày bắt đầu (ngayBatDau)</label>
+              <input class="input" type="text" value="01/11/2026" />
+            </div>
+            <div class="field">
+              <label>Ngày kết thúc (ngayKetThuc)</label>
+              <input class="input" type="text" value="31/12/2026" />
+            </div>
+            <div class="field">
+              <label>Trạng thái quy tắc (trangThai)</label>
+              <input class="input" type="text" value="DangApDung" readonly />
+            </div>
+          </div>
+
+          <div class="panel-title" style="margin-top:4px;">
+            <span>BẢNG BẬC GIẢM GIÁ THEO NGÀY CÒN LẠI ĐẾN EXP (BacGiamGia)</span>
+            <button class="btn btn-secondary" onclick="addTierRow()">+ Thêm bậc giảm giá</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bậc</th>
+                  <th class="num">Từ ngày còn lại</th>
+                  <th class="num">Đến ngày còn lại</th>
+                  <th class="num">Tỷ lệ giảm (%)</th>
+                  <th>Ghi chú áp dụng tại POS</th>
+                </tr>
+              </thead>
+              <tbody id="tierBody">
+                <tr class="tier-urgent">
+                  <td><strong>Bậc 1</strong></td>
+                  <td class="num"><input class="input-sm" type="number" value="1" style="width:68px; text-align:right;" /></td>
+                  <td class="num"><input class="input-sm" type="number" value="2" style="width:68px; text-align:right;" /></td>
+                  <td class="num"><input id="rate1" class="input-sm" type="number" value="35" style="width:68px; text-align:right;" onchange="calcMarkdownPreview()" /></td>
+                  <td><span class="pill-orange">Cận date khẩn cấp (-35%)</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Bậc 2</strong></td>
+                  <td class="num"><input class="input-sm" type="number" value="3" style="width:68px; text-align:right;" /></td>
+                  <td class="num"><input class="input-sm" type="number" value="5" style="width:68px; text-align:right;" /></td>
+                  <td class="num"><input id="rate2" class="input-sm" type="number" value="20" style="width:68px; text-align:right;" onchange="calcMarkdownPreview()" /></td>
+                  <td><span class="pill-orange">Cận date mức 2 (-20%)</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Bậc 3</strong></td>
+                  <td class="num"><input class="input-sm" type="number" value="6" style="width:68px; text-align:right;" /></td>
+                  <td class="num"><input class="input-sm" type="number" value="10" style="width:68px; text-align:right;" /></td>
+                  <td class="num"><input id="rate3" class="input-sm" type="number" value="10" style="width:68px; text-align:right;" onchange="calcMarkdownPreview()" /></td>
+                  <td><span class="pill-ok">Khuyến khích tiêu thụ sớm (-10%)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>MÔ PHỎNG TÍNH GIÁ DYNAMIC MARKDOWN</span>
+            <span class="pill-orange">tinhGiaDynamicMarkdown()</span>
+          </div>
+
+          <div class="summary-box">
+            <div class="row-between">
+              <span>Giá niêm yết gốc (giaNiemYet):</span>
+              <strong>32.000đ</strong>
+            </div>
+            <div class="row-between">
+              <span>Số ngày còn lại đến EXP (ngayConLaiEXP):</span>
+              <select id="simDaysSelect" class="select" style="width:130px; padding:4px 8px;" onchange="calcMarkdownPreview()">
+                <option value="1">1 ngày (Bậc 1)</option>
+                <option value="3" selected>3 ngày (Bậc 2)</option>
+                <option value="7">7 ngày (Bậc 3)</option>
+              </select>
+            </div>
+            <div class="row-between">
+              <span>Giá sau giảm theo tỷ lệ %:</span>
+              <strong id="rawDiscountPrice">25.600đ</strong>
+            </div>
+            <div class="row-between total-line">
+              <span>GIÁ BÁN THỰC TẾ (MAX với giaSan):</span>
+              <span id="finalMarkdownPrice">25.600đ</span>
+            </div>
+          </div>
+
+          <div class="note-card">
+            <strong>Quy tắc chống bán lỗ & lưu vết:</strong>
+            <span>• Hệ thống luôn đảm bảo <em>giaBanThucTe = max(giaGoc * (1 - tyLeGiam), giaSan)</em>.</span>
+            <span>• Mỗi lần cập nhật tăng <em>soPhienBan</em> và ghi nhận <em>NhatKyKiemToanAuditLog</em>.</span>
+          </div>
+
+          <button class="btn-action" onclick="saveMarkdownRule()">
+            LƯU QUY TẮC & ĐỒNG BỘ SANG POS
+          </button>
+          <div class="msg" id="msgMd"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: CẤU HÌNH KHUYẾN MÃI & TRẦN NGÂN SÁCH -->
+    <div id="view-promo" class="view">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">
+            <span>CẤU HÌNH CHƯƠNG TRÌNH KHUYẾN MÃI & TRẦN NGÂN SÁCH (ChuongTrinhKhuyenMai)</span>
+            <span style="color:#64748b; font-size:12px;">Mã KM: KM2026T11</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Tên chương trình (tenChuongTrinh)</label>
+              <input class="input" type="text" value="VOUCHER10K - Giảm 10.000đ đơn từ 100k" />
+            </div>
+            <div class="field">
+              <label>Loại khuyến mãi (loaiKhuyenMai)</label>
+              <select class="select">
+                <option>EVoucherGiamTienCoDinh</option>
+                <option>GiamPhanTramTheoSanPham</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Giá trị khuyến mãi (giaTriKhuyenMai)</label>
+              <input class="input" type="text" value="10.000đ" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Trần ngân sách tối đa (nganSachToiDa)</label>
+              <input id="maxBudgetInput" class="input" type="number" value="20000000" onchange="updateBudgetBar()" />
+            </div>
+            <div class="field">
+              <label>Ngân sách đã sử dụng (nganSachDaDung)</label>
+              <input id="usedBudgetInput" class="input" type="number" value="18500000" onchange="updateBudgetBar()" />
+            </div>
+            <div class="field">
+              <label>Trạng thái tự động (trangThai)</label>
+              <input id="promoStateInput" class="input" type="text" value="DangChay" readonly />
+            </div>
+          </div>
+
+          <div class="panel-title" style="margin-top:4px;">
+            <span>DANH SÁCH CHƯƠNG TRÌNH KHUYẾN MÃI ĐANG GIÁM SÁT NGÂN SÁCH</span>
+            <button class="btn btn-secondary" onclick="simulateCapHit()">Mô phỏng chạm trần ngân sách</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã / Tên chương trình</th>
+                  <th class="num">Trần ngân sách</th>
+                  <th class="num">Đã dùng</th>
+                  <th>Tỷ lệ tiêu thụ</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>KM2026T11</strong><br /><span style="color:#64748b;">VOUCHER10K - Đơn từ 100k</span></td>
+                  <td class="num">20.000.000đ</td>
+                  <td class="num" id="tableUsedCell">18.500.000đ</td>
+                  <td><span class="pill-purple" id="tablePctCell">92.5%</span></td>
+                  <td><span class="pill-ok" id="tableStateCell">DangChay</span></td>
+                </tr>
+                <tr class="budget-capped">
+                  <td><strong>KM2026T10</strong><br /><span style="color:#64748b;">FLASH20K - Cuối tuần vàng</span></td>
+                  <td class="num">15.000.000đ</td>
+                  <td class="num">15.000.000đ</td>
+                  <td><span class="pill-red">100.0%</span></td>
+                  <td><span class="pill-red">TamDungHetNganSach</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>KIỂM SOÁT TRẦN NGÂN SÁCH (kiemTraTranNganSach)</span>
+            <span class="pill-purple">Auto-Stop</span>
+          </div>
+
+          <div class="summary-box">
+            <div class="row-between">
+              <span>Ngân sách tối đa:</span>
+              <strong id="lblMaxBudget">20.000.000đ</strong>
+            </div>
+            <div class="row-between">
+              <span>Ngân sách đã dùng:</span>
+              <strong id="lblUsedBudget">18.500.000đ</strong>
+            </div>
+            <div class="row-between">
+              <span>Ngân sách khả dụng còn lại:</span>
+              <strong id="lblRemainBudget" style="color:var(--accent-purple);">1.500.000đ</strong>
+            </div>
+            <div>
+              <div class="row-between" style="font-size:11.5px; color:#64748b;">
+                <span>Mức tiêu thụ trần ngân sách</span>
+                <strong id="lblPctBudget">92.5%</strong>
+              </div>
+              <div class="progress-track">
+                <div id="budgetProgress" class="progress-fill" style="width: 92.5%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="note-card">
+            <strong>Cơ chế ngắt tự động khi chạm trần ngân sách:</strong>
+            <span>• Trước mỗi giao dịch POS áp mã, hệ thống kiểm tra <em>nganSachDaDung + soTienDuKien &lt;= nganSachToiDa</em>.</span>
+            <span>• Khi chạm trần, chương trình tự chuyển sang <em>TamDungHetNganSach</em> để ngăn vượt ngân sách.</span>
+          </div>
+
+          <button class="btn-action" onclick="savePromoConfig()">
+            LƯU CẤU HÌNH KHUYẾN MÃI & NGÂN SÁCH
+          </button>
+          <div class="msg" id="msgPromo"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/store.js"></script>
+  <script>
+    let tierCount = 3;
+
+    function syncFromStore() {
+      const st = STORE.getState();
+      document.getElementById("floorPriceInput").value = st.markdown.floorPrice;
+      if (st.markdown.tiers && st.markdown.tiers.length >= 3) {
+        document.getElementById("rate1").value = st.markdown.tiers[0].rate;
+        document.getElementById("rate2").value = st.markdown.tiers[1].rate;
+        document.getElementById("rate3").value = st.markdown.tiers[2].rate;
+      }
+      document.getElementById("maxBudgetInput").value = st.promo.maxBudget;
+      document.getElementById("usedBudgetInput").value = st.promo.usedBudget;
+      calcMarkdownPreview();
+      updateBudgetBar(false);
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.getElementById("view-" + tab).classList.add("active");
+    }
+
+    function calcMarkdownPreview() {
+      const basePrice = 32000;
+      const floorPrice = Math.max(0, Number(document.getElementById("floorPriceInput").value || 0));
+      const days = Number(document.getElementById("simDaysSelect").value);
+      let rate = 0;
+
+      if (days <= 2) rate = Number(document.getElementById("rate1").value || 0);
+      else if (days <= 5) rate = Number(document.getElementById("rate2").value || 0);
+      else rate = Number(document.getElementById("rate3").value || 0);
+
+      const discounted = Math.round(basePrice * (1 - rate / 100));
+      const finalPrice = Math.max(discounted, floorPrice);
+
+      document.getElementById("rawDiscountPrice").textContent = discounted.toLocaleString("vi-VN") + "đ (-" + rate + "%)";
+      document.getElementById("finalMarkdownPrice").textContent = finalPrice.toLocaleString("vi-VN") + "đ";
+    }
+
+    function saveMarkdownRule() {
+      const st = STORE.getState();
+      st.markdown.floorPrice = Math.max(0, Number(document.getElementById("floorPriceInput").value || 0));
+      st.markdown.version += 1;
+      st.markdown.tiers[0].rate = Number(document.getElementById("rate1").value || 0);
+      st.markdown.tiers[1].rate = Number(document.getElementById("rate2").value || 0);
+      st.markdown.tiers[2].rate = Number(document.getElementById("rate3").value || 0);
+      STORE.addLog(
+        "SAVE_MARKDOWN_RULE",
+        "QuyTacDynamicMarkdown",
+        st.markdown.ruleCode,
+        `Cập nhật v${st.markdown.version}: giá sàn ${st.markdown.floorPrice.toLocaleString("vi-VN")}đ (${st.markdown.tiers.map((t) => t.rate + "%").join("/")})`
+      );
+      STORE.save("save_markdown");
+      setMsg("msgMd", `Đã lưu quy tắc ${st.markdown.ruleCode} (v${st.markdown.version}), đồng bộ sang quầy POS & ghi Audit Log!`);
+    }
+
+    function addTierRow() {
+      tierCount += 1;
+      const tbody = document.getElementById("tierBody");
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>Bậc ${tierCount}</strong></td>
+        <td class="num"><input class="input-sm" type="number" value="11" style="width:68px; text-align:right;" /></td>
+        <td class="num"><input class="input-sm" type="number" value="14" style="width:68px; text-align:right;" /></td>
+        <td class="num"><input class="input-sm" type="number" value="5" style="width:68px; text-align:right;" /></td>
+        <td><span class="pill-ok">Bậc giảm mở rộng (-5%)</span></td>
+      `;
+      tbody.appendChild(tr);
+      setMsg("msgMd", "Đã thêm Bậc " + tierCount + " vào quy tắc Dynamic Markdown");
+    }
+
+    function updateBudgetBar(persist) {
+      const maxB = Math.max(1, Number(document.getElementById("maxBudgetInput").value || 0));
+      const usedB = Math.max(0, Number(document.getElementById("usedBudgetInput").value || 0));
+      const remainB = Math.max(0, maxB - usedB);
+      const pct = Math.min(100, (usedB / maxB) * 100);
+
+      document.getElementById("lblMaxBudget").textContent = maxB.toLocaleString("vi-VN") + "đ";
+      document.getElementById("lblUsedBudget").textContent = usedB.toLocaleString("vi-VN") + "đ";
+      document.getElementById("lblRemainBudget").textContent = remainB.toLocaleString("vi-VN") + "đ";
+      document.getElementById("lblPctBudget").textContent = pct.toFixed(1) + "%";
+      document.getElementById("tableUsedCell").textContent = usedB.toLocaleString("vi-VN") + "đ";
+      document.getElementById("tablePctCell").textContent = pct.toFixed(1) + "%";
+
+      const bar = document.getElementById("budgetProgress");
+      bar.style.width = pct + "%";
+
+      const status = usedB >= maxB ? "TamDungHetNganSach" : "DangChay";
+      if (usedB >= maxB) {
+        bar.classList.add("danger");
+        document.getElementById("promoStateInput").value = "TamDungHetNganSach";
+        document.getElementById("tableStateCell").className = "pill-red";
+        document.getElementById("tableStateCell").textContent = "TamDungHetNganSach";
+      } else {
+        bar.classList.remove("danger");
+        document.getElementById("promoStateInput").value = "DangChay";
+        document.getElementById("tableStateCell").className = "pill-ok";
+        document.getElementById("tableStateCell").textContent = "DangChay";
+      }
+
+      if (persist !== false) {
+        const st = STORE.getState();
+        st.promo.maxBudget = maxB;
+        st.promo.usedBudget = usedB;
+        st.promo.status = status;
+      }
+    }
+
+    function savePromoConfig() {
+      updateBudgetBar(true);
+      const st = STORE.getState();
+      STORE.addLog(
+        "UPDATE_PROMO_BUDGET",
+        "ChuongTrinhKhuyenMai",
+        st.promo.code,
+        `Cập nhật trần ngân sách ${st.promo.usedBudget.toLocaleString("vi-VN")} / ${st.promo.maxBudget.toLocaleString("vi-VN")}đ (${st.promo.status})`
+      );
+      STORE.save("save_promo");
+      setMsg("msgPromo", "Đã lưu cấu hình khuyến mãi KM2026T11, đồng bộ sang POS & ghi Audit Log!");
+    }
+
+    function simulateCapHit() {
+      const maxB = Number(document.getElementById("maxBudgetInput").value || 20000000);
+      document.getElementById("usedBudgetInput").value = maxB;
+      updateBudgetBar(true);
+      const st = STORE.getState();
+      STORE.addLog(
+        "PROMO_BUDGET_CAPPED",
+        "ChuongTrinhKhuyenMai",
+        st.promo.code,
+        `Chạm trần ngân sách ${maxB.toLocaleString("vi-VN")}đ -> Tự động chuyển TamDungHetNganSach`
+      );
+      STORE.save("cap_promo");
+      setMsg("msgPromo", "Chương trình KM2026T11 đã chạm trần ngân sách và tự động chuyển sang TamDungHetNganSach!");
+    }
+
+    function setMsg(id, text) {
+      document.getElementById(id).textContent = text;
+    }
+
+    STORE.onSync(syncFromStore);
+    syncFromStore();
+  </script>
+</body>
+</html>

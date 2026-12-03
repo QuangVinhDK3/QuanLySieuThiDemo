@@ -1,35 +1,367 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quản lý Siêu thị Thông minh – Demo</title>
-  <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Quản lý Siêu thị Thông minh – Nhóm 09</title>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --navy-soft: #1e293b;
+      --teal: #0f766e;
+      --teal-light: #5eead4;
+      --bg: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
+
+    .shell {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    .sidebar {
+      width: 248px;
+      background: var(--navy);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      flex-shrink: 0;
+      border-right: 1px solid #1e293b;
+    }
+
+    .brand {
+      padding: 4px 8px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 12px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--teal-light);
+      letter-spacing: 0.2px;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+
+    .nav-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #64748b;
+      padding: 6px 10px 4px;
+      font-weight: 700;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .nav-btn.active {
+      background: var(--teal);
+      color: #fff;
+    }
+
+    .nav-code {
+      font-size: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 2px 6px;
+      border-radius: 999px;
+      color: #e2e8f0;
+    }
+
+    .sidebar-footer {
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100vh;
+    }
+
+    .topbar {
+      height: 52px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .topbar-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .role-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .role-select {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--navy);
+      background: #f8fafc;
+      cursor: pointer;
+    }
+
+    .audit-pill {
+      background: #ede9fe;
+      color: #6d28d9;
+      border: 1px solid #c4b5fd;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .reset-btn {
+      background: #fff;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      background: #fef2f2;
+    }
+
+    .frame-wrap {
+      flex: 1;
+      width: 100%;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    iframe#viewFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+  </style>
 </head>
 <body>
-  <div class="app">
+  <div class="shell">
     <aside class="sidebar">
-      <h1 class="logo">QL Siêu thị<span>Demo đồ án</span></h1>
-      <nav id="menu"></nav>
+      <div class="brand">
+        <div class="brand-title">QL Siêu Thị Thông Minh</div>
+        <div class="brand-sub">Nhóm 09 · PTTKHTTT 2026</div>
+      </div>
+
+      <div class="nav-label">Phân hệ vận hành</div>
+      <nav class="nav-list" id="navList"></nav>
+
+      <div class="sidebar-footer">
+        <strong>Đồng bộ:</strong> 7 màn hình liên thông<br />
+        <strong>Lưu trữ:</strong> localStorage + Audit Log
+      </div>
     </aside>
-    <main class="content">
+
+    <div class="main">
       <header class="topbar">
-        <h2 id="page-title"></h2>
-        <span class="user">Đăng nhập demo: Quản lý siêu thị</span>
+        <div class="topbar-title" id="pageTitle">Dashboard & Audit Log</div>
+        <div class="topbar-controls">
+          <div class="role-wrap">
+            <span>Vai trò RBAC:</span>
+            <select id="roleSelect" class="role-select"></select>
+          </div>
+          <button id="auditBadge" class="audit-pill" title="Mở Dashboard xem Nhật ký kiểm toán">
+            Audit Log: 4
+          </button>
+          <button id="resetBtn" class="reset-btn">Reset dữ liệu mẫu</button>
+        </div>
       </header>
-      <section id="page"></section>
-    </main>
+
+      <div class="frame-wrap">
+        <iframe id="viewFrame" src="views/dashboard.html"></iframe>
+      </div>
+    </div>
   </div>
 
-  <!-- 1. Dữ liệu mẫu dùng chung (ai cũng đọc được) -->
-  <script src="js/mock.js"></script>
-  <!-- 2. Các trang: mỗi người sửa file của mình -->
-  <script src="js/pages/pos.js"></script>
-  <script src="js/pages/khuyenmai.js"></script>
-  <script src="js/pages/kho.js"></script>
-  <script src="js/pages/muahang.js"></script>
-  <script src="js/pages/baocao.js"></script>
-  <!-- 3. Khung chung: menu và chuyển trang -->
-  <script src="js/app.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    const VIEWS = [
+      { key: "dashboard",          label: "Dashboard & Audit Log",    code: "FR7-8", src: "views/dashboard.html" },
+      { key: "pos",                label: "Bán hàng POS",             code: "FR2",   src: "views/pos.html" },
+      { key: "kho-fefo",           label: "Nhập kho & FEFO",          code: "FR3",   src: "views/kho-fefo.html" },
+      { key: "kiemke-xuathuy",     label: "Kiểm kê mù & Xuất hủy",    code: "FR3",   src: "views/kiemke-xuathuy.html" },
+      { key: "smartrop-po",        label: "Smart ROP & Duyệt PO",     code: "FR4",   src: "views/smartrop-po.html" },
+      { key: "markdown-khuyenmai", label: "Dynamic Markdown & KM",    code: "FR5",   src: "views/markdown-khuyenmai.html" },
+      { key: "khieunai-congno",    label: "Khiếu nại & Công nợ UNC",  code: "FR6",   src: "views/khieunai-congno.html" }
+    ];
+
+    const navList = document.getElementById("navList");
+    const frame = document.getElementById("viewFrame");
+    const pageTitle = document.getElementById("pageTitle");
+    const roleSelect = document.getElementById("roleSelect");
+    const auditBadge = document.getElementById("auditBadge");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function buildNav() {
+      navList.innerHTML = VIEWS.map((v) => `
+        <button class="nav-btn" data-key="${v.key}">
+          <span>${v.label}</span>
+          <span class="nav-code">${v.code}</span>
+        </button>`).join("");
+
+      navList.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", function () {
+          location.hash = "#" + btn.dataset.key;
+        });
+      });
+    }
+
+    function buildRoles() {
+      const roles = STORE.ROLES;
+      roleSelect.innerHTML = Object.keys(roles).map((code) => {
+        const r = roles[code];
+        return `<option value="${code}">${r.label} (${r.user})</option>`;
+      }).join("");
+      roleSelect.value = STORE.getState().currentRole;
+
+      roleSelect.addEventListener("change", function () {
+        STORE.setRole(roleSelect.value);
+        pushStateToFrame("role");
+      });
+    }
+
+    function navigate() {
+      const key = (location.hash || "#dashboard").slice(1);
+      const target = VIEWS.find((v) => v.key === key) || VIEWS[0];
+      pageTitle.textContent = target.label;
+
+      navList.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.key === target.key);
+      });
+
+      if (!frame.getAttribute("src") || !frame.getAttribute("src").endsWith(target.src)) {
+        frame.src = target.src;
+      }
+    }
+
+    function refreshShellUI(st) {
+      roleSelect.value = st.currentRole;
+      auditBadge.textContent = "Audit Log: " + st.auditLogs.length;
+    }
+
+    function pushStateToFrame(eventName) {
+      try {
+        if (frame.contentWindow) {
+          frame.contentWindow.postMessage({
+            type: "STORE_SYNC",
+            state: STORE.state,
+            eventName: eventName || "sync"
+          }, "*");
+        }
+      } catch (_) {}
+    }
+
+    window.addEventListener("message", function (ev) {
+      const data = ev.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "STORE_GET") {
+        pushStateToFrame("init");
+      } else if (data.type === "STORE_UPDATE" && data.state) {
+        STORE.state = data.state;
+        try {
+          localStorage.setItem("qlst_smart_demo_v1", JSON.stringify(STORE.state));
+        } catch (_) {}
+        refreshShellUI(STORE.state);
+      }
+    });
+
+    frame.addEventListener("load", function () {
+      pushStateToFrame("load");
+    });
+
+    auditBadge.addEventListener("click", function () {
+      location.hash = "#dashboard";
+    });
+
+    resetBtn.addEventListener("click", function () {
+      STORE.reset();
+      refreshShellUI(STORE.state);
+      pushStateToFrame("reset");
+    });
+
+    window.addEventListener("hashchange", navigate);
+
+    buildNav();
+    buildRoles();
+    refreshShellUI(STORE.getState());
+    navigate();
+  </script>
 </body>
 </html>

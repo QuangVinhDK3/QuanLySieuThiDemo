@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khiếu nại CRM & Công nợ UNC - Hệ thống Quản lý Siêu thị Thông minh</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent-orange: #ea580c;
+      --accent-orange-bg: #fff7ed;
+      --accent-blue: #1d4ed8;
+      --accent-blue-bg: #eff6ff;
+      --accent-amber: #b45309;
+      --accent-amber-bg: #fffbeb;
+      --accent-red: #b91c1c;
+      --accent-red-bg: #fef2f2;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+
+    .app-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    .topbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      color: #5eead4;
+    }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: #1e293b;
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .view {
+      display: none;
+      padding: 14px;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 14px;
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      background: #fff;
+      outline: none;
+    }
+
+    .textarea {
+      min-height: 64px;
+      resize: vertical;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.14);
+    }
+
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 8px 9px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    tr.open-ticket {
+      background: var(--accent-orange-bg);
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-orange {
+      background: #ffedd5;
+      color: var(--accent-orange);
+      border: 1px solid #fdba74;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .pill-blue {
+      background: var(--accent-blue-bg);
+      color: var(--accent-blue);
+      border: 1px solid #bfdbfe;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .pill-ok {
+      background: #dcfce7;
+      color: var(--success);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .summary-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12.5px;
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .total-line {
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .note-card {
+      background: var(--accent-amber-bg);
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #78350f;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .btn-action {
+      width: 100%;
+      padding: 10px;
+      font-size: 13.5px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-action:hover {
+      background: var(--primary-dark);
+    }
+
+    .msg {
+      font-size: 11.5px;
+      color: var(--success);
+      text-align: center;
+      min-height: 16px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="brand">SMART MART CRM & CÔNG NỢ NCC</span>
+        <span class="badge">Phụ trách: NV05 - Phạm Thị Khánh Hòa</span>
+        <span class="badge">Chi nhánh: CN01 - TP.HCM</span>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('khieunai', this)">1. Tiếp nhận & Xử lý khiếu nại</button>
+        <button class="tab-btn" onclick="switchTab('congno', this)">2. Công nợ & Ủy nhiệm chi (UNC)</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: TIẾP NHẬN & XỬ LÝ KHIẾU NẠI (CRM) -->
+    <div id="view-khieunai" class="view active">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">
+            <span>TIẾP NHẬN & XỬ LÝ PHIẾU KHIẾU NẠI (PhieuKhieuNai & HoiVien)</span>
+            <span style="color:#64748b; font-size:12px;">Mã phiếu: KN2026112807</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Hội viên / Đối tượng (maHoiVien / maNCC)</label>
+              <select class="select">
+                <option>HV0012 - Trần Minh Anh (0909123456)</option>
+                <option>HV0025 - Lê Hoàng Nam (0918223344)</option>
+                <option>NCC01 - Vinamilk (Khiếu nại giao hàng)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Loại khiếu nại (loaiKhieuNai)</label>
+              <select class="select">
+                <option>Chất lượng / Hạn sử dụng sản phẩm</option>
+                <option>Sai lệch giá / Khuyến mãi / Điểm hội viên</option>
+                <option>Thái độ phục vụ / Giao nhận</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Trạng thái xử lý (trangThai)</label>
+              <select id="ticketStatusSelect" class="select" onchange="setMsg('msgTicket', 'Đã cập nhật trạng thái phiếu KN2026112807 sang ' + this.value)">
+                <option value="TiepNhan">TiepNhan</option>
+                <option value="DangXuLy" selected>DangXuLy</option>
+                <option value="DaGiaiQuyet">DaGiaiQuyet</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Nội dung khiếu nại (noiDungKhieuNai)</label>
+            <textarea class="textarea">Khách hàng phản ánh lốc sữa mua tại quầy có 1 hộp bị phồng nhẹ dù còn hạn sử dụng, đề nghị kiểm tra và hỗ trợ đổi mới.</textarea>
+          </div>
+
+          <div class="field">
+            <label>Phương án giải quyết (phuongAnGiaiQuyet)</label>
+            <textarea id="solutionText" class="textarea">Đổi mới miễn phí 1 hộp cùng loại tại quầy CSKH, rà soát lô hàng trên quầy kệ và cộng thêm 50 điểm tri ân hội viên.</textarea>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã phiếu</th>
+                  <th>Hội viên / NCC</th>
+                  <th>Loại khiếu nại</th>
+                  <th>Ngày tiếp nhận</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="open-ticket">
+                  <td><strong>KN2026112807</strong></td>
+                  <td>HV0012 - Trần Minh Anh</td>
+                  <td>Chất lượng / Hạn sử dụng</td>
+                  <td>28/11/2026</td>
+                  <td><span class="pill-orange" id="ticketBadge">DangXuLy</span></td>
+                </tr>
+                <tr>
+                  <td><strong>KN2026112503</strong></td>
+                  <td>HV0025 - Lê Hoàng Nam</td>
+                  <td>Sai lệch điểm hội viên</td>
+                  <td>25/11/2026</td>
+                  <td><span class="pill-ok">DaGiaiQuyet</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>THÔNG TIN HỘI VIÊN & CẬP NHẬT XỬ LÝ</span>
+            <span class="pill-blue">CRM</span>
+          </div>
+
+          <div class="summary-box">
+            <div class="row-between">
+              <span>Khách hàng hội viên:</span>
+              <strong>Trần Minh Anh (HV0012)</strong>
+            </div>
+            <div class="row-between">
+              <span>Hạng thẻ hiện tại:</span>
+              <strong>Hạng Vàng</strong>
+            </div>
+            <div class="row-between">
+              <span>Điểm tích lũy hiện tại:</span>
+              <strong>450 điểm</strong>
+            </div>
+            <div class="row-between total-line">
+              <span>TRẠNG THÁI PHIẾU:</span>
+              <span id="ticketSummaryStatus">DangXuLy</span>
+            </div>
+          </div>
+
+          <div class="note-card">
+            <strong>Quy trình xử lý khiếu nại CRM:</strong>
+            <span>• Ghi nhận đầy đủ <em>loaiKhieuNai</em>, <em>noiDungKhieuNai</em> và liên kết <em>maHoiVien</em>.</span>
+            <span>• Cập nhật <em>phuongAnGiaiQuyet</em>, chuyển trạng thái và ghi <em>NhatKyKiemToanAuditLog</em>.</span>
+          </div>
+
+          <button class="btn-action" onclick="saveTicket()">
+            CẬP NHẬT PHƯƠNG ÁN & LƯU KHIẾU NẠI
+          </button>
+          <div class="msg" id="msgTicket"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: THEO DÕI CÔNG NỢ & ỦY NHIỆM CHI (UNC) -->
+    <div id="view-congno" class="view">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">
+            <span>THEO DÕI CÔNG NỢ & LẬP ỦY NHIỆM CHI (NhaCungCap & UyNhiemChi)</span>
+            <span style="color:#64748b; font-size:12px;">Mã UNC: UNC2026112804</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Nhà cung cấp (maNCC)</label>
+              <select id="suppSelect" class="select" onchange="syncSupplierDebt()">
+                <option value="NCC01 - Vinamilk" data-limit="80.000.000đ" data-debt="34.500.000đ">NCC01 - Vinamilk</option>
+                <option value="NCC02 - Acecook Việt Nam" data-limit="60.000.000đ" data-debt="21.800.000đ">NCC02 - Acecook Việt Nam</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Ngày lập lệnh (ngayLapLenh)</label>
+              <input class="input" type="text" value="28/11/2026" readonly />
+            </div>
+            <div class="field">
+              <label>Trạng thái UNC (trangThai)</label>
+              <input id="uncStatusInput" class="input" type="text" value="ChoPheDuyetChi" readonly />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Số tiền chi thanh toán (soTienChiThanhToan)</label>
+              <input id="uncAmountInput" class="input" type="number" value="15000000" onchange="recalcUnc()" />
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <label>Nội dung chuyển khoản (noiDungChuyenKhoan)</label>
+              <input id="uncDescInput" class="input" type="text" value="Thanh toán công nợ đợt 1 theo phiếu nhập PN20261128005" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã UNC</th>
+                  <th>Nhà cung cấp</th>
+                  <th>Ngày lập lệnh</th>
+                  <th class="num">Số tiền chi</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>UNC2026112804</strong></td>
+                  <td id="uncSuppCell">NCC01 - Vinamilk</td>
+                  <td>28/11/2026</td>
+                  <td class="num"><strong id="uncTableAmt">15.000.000đ</strong></td>
+                  <td><span class="pill-orange" id="uncBadge">ChoPheDuyetChi</span></td>
+                </tr>
+                <tr>
+                  <td><strong>UNC2026111501</strong></td>
+                  <td>NCC01 - Vinamilk</td>
+                  <td>15/11/2026</td>
+                  <td class="num"><strong>12.000.000đ</strong></td>
+                  <td><span class="pill-ok">DaPheDuyetChi</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>ĐỐI CHIẾU CÔNG NỢ & PHÊ DUYỆT CHI</span>
+            <span class="pill-blue">Công nợ NCC</span>
+          </div>
+
+          <div class="summary-box">
+            <div class="row-between">
+              <span>Hạn mức công nợ (hanMucCongNo):</span>
+              <strong id="lblLimit">80.000.000đ</strong>
+            </div>
+            <div class="row-between">
+              <span>Công nợ hiện tại (congNoHienTai):</span>
+              <strong id="lblCurrentDebt">34.500.000đ</strong>
+            </div>
+            <div class="row-between">
+              <span>Số tiền lập lệnh UNC:</span>
+              <strong id="lblUncPay" style="color:var(--accent-blue);">15.000.000đ</strong>
+            </div>
+            <div class="row-between total-line">
+              <span>CÔNG NỢ DỰ KIẾN SAU CHI:</span>
+              <span id="lblAfterDebt">19.500.000đ</span>
+            </div>
+          </div>
+
+          <div class="note-card">
+            <strong>Quy tắc quản lý công nợ & Ủy nhiệm chi:</strong>
+            <span>• Khi lập <em>UyNhiemChi</em>, kiểm tra số tiền chi không vượt quá <em>congNoHienTai</em>.</span>
+            <span>• Sau khi phê duyệt chi, hệ thống giảm <em>congNoHienTai</em> của <em>NhaCungCap</em> và ghi Audit Log.</span>
+          </div>
+
+          <button class="btn-action" onclick="approveUnc()">
+            LẬP LỆNH & PHÊ DUYỆT ỦY NHIỆM CHI
+          </button>
+          <div class="msg" id="msgUnc"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function parseMoney(str) {
+      return Number(String(str).replace(/[^\d]/g, "")) || 0;
+    }
+
+    function fmtMoney(n) {
+      return Math.max(0, Math.round(n)).toLocaleString("vi-VN") + "đ";
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.getElementById("view-" + tab).classList.add("active");
+    }
+
+    function saveTicket() {
+      const st = document.getElementById("ticketStatusSelect").value;
+      document.getElementById("ticketSummaryStatus").textContent = st;
+      const badge = document.getElementById("ticketBadge");
+      badge.textContent = st;
+      badge.className = st === "DaGiaiQuyet" ? "pill-ok" : "pill-orange";
+      document.getElementById("msgTicket").textContent = "Đã lưu phương án giải quyết & cập nhật phiếu KN2026112807 (" + st + ")!";
+    }
+
+    function syncSupplierDebt() {
+      const sel = document.getElementById("suppSelect");
+      const opt = sel.options[sel.selectedIndex];
+      document.getElementById("uncSuppCell").textContent = sel.value;
+      document.getElementById("lblLimit").textContent = opt.getAttribute("data-limit");
+      document.getElementById("lblCurrentDebt").textContent = opt.getAttribute("data-debt");
+      recalcUnc();
+    }
+
+    function recalcUnc() {
+      const curDebt = parseMoney(document.getElementById("lblCurrentDebt").textContent);
+      const payAmt = Math.max(0, Number(document.getElementById("uncAmountInput").value || 0));
+      const afterDebt = Math.max(0, curDebt - payAmt);
+
+      document.getElementById("uncTableAmt").textContent = fmtMoney(payAmt);
+      document.getElementById("lblUncPay").textContent = fmtMoney(payAmt);
+      document.getElementById("lblAfterDebt").textContent = fmtMoney(afterDebt);
+    }
+
+    function approveUnc() {
+      recalcUnc();
+      const afterText = document.getElementById("lblAfterDebt").textContent;
+      document.getElementById("lblCurrentDebt").textContent = afterText;
+      document.getElementById("uncStatusInput").value = "DaPheDuyetChi";
+      const badge = document.getElementById("uncBadge");
+      badge.textContent = "DaPheDuyetChi";
+      badge.className = "pill-ok";
+      document.getElementById("msgUnc").textContent = "Đã phê duyệt UNC2026112804 & cập nhật công nợ NCC còn " + afterText + "!";
+    }
+
+    recalcUnc();
+  </script>
+</body>
+</html>

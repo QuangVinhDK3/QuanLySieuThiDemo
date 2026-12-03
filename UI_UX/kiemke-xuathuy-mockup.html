@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiểm kê kho mù & Xuất hủy - Hệ thống Quản lý Siêu thị Thông minh</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent-orange: #ea580c;
+      --accent-orange-bg: #fff7ed;
+      --accent-red: #b91c1c;
+      --accent-red-bg: #fef2f2;
+      --accent-blue: #1d4ed8;
+      --accent-blue-bg: #eff6ff;
+      --accent-slate: #334155;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+
+    .app-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    .topbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      color: #5eead4;
+    }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: #1e293b;
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .view {
+      display: none;
+      padding: 14px;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 14px;
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+
+    .input, .input-sm, .select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      background: #fff;
+      outline: none;
+    }
+
+    .input-sm {
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    .input:focus, .input-sm:focus, .select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.14);
+    }
+
+    .blind-banner {
+      background: var(--accent-blue-bg);
+      border: 1px solid #bfdbfe;
+      color: var(--accent-blue);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 8px 9px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    tr.diff-row {
+      background: var(--accent-orange-bg);
+    }
+
+    tr.expired-row {
+      background: var(--accent-red-bg);
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-blind {
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .pill-loc {
+      background: var(--accent-blue-bg);
+      color: var(--accent-blue);
+      border: 1px solid #bfdbfe;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .pill-warn {
+      background: #ffedd5;
+      color: var(--accent-orange);
+      border: 1px solid #fdba74;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .pill-exp {
+      background: #fee2e2;
+      color: var(--accent-red);
+      border: 1px solid #fca5a5;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .summary-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12.5px;
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .total-line {
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 8px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .note-card {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #78350f;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-action {
+      width: 100%;
+      padding: 10px;
+      font-size: 13.5px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-action:hover {
+      background: var(--primary-dark);
+    }
+
+    .msg {
+      font-size: 11.5px;
+      color: var(--success);
+      text-align: center;
+      min-height: 16px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="brand">SMART MART WMS - KIỂM KÊ MÙ & XUẤT HỦY</span>
+        <span class="badge">Nhân viên thực hiện: NV02 - Nguyễn Trọng Tuyển</span>
+        <span class="badge">Chi nhánh: CN01 - TP.HCM</span>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('kiemke', this)">1. Kiểm kê kho mù (Blind Count)</button>
+        <button class="tab-btn" onclick="switchTab('xuathuy', this)">2. Lập biên bản xuất hủy hàng</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: KIỂM KÊ KHO MÙ -->
+    <div id="view-kiemke" class="view active">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">
+            <span>PHIẾU KIỂM KÊ KHO MÙ (PhieuKiemKe & CTPhieuKiemKe)</span>
+            <span style="color:#64748b; font-size:12px;">Mã phiếu: PKK2026112802</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Phân vùng kiểm kê (phanVungKiemKe)</label>
+              <select class="select">
+                <option>Kho lưu trữ - Khu A1 (Hàng sữa & đồ uống)</option>
+                <option>Quầy kệ trưng bày - Khu S02</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Ngày kiểm kê (ngayKiemKe)</label>
+              <input class="input" type="text" value="28/11/2026" readonly />
+            </div>
+            <div class="field">
+              <label>Trạng thái phiếu</label>
+              <input id="auditStatusInput" class="input" type="text" value="DangKiemKeMu" readonly />
+            </div>
+          </div>
+
+          <div class="blind-banner">
+            <span><strong>Chế độ Kiểm kê mù (Blind Count):</strong> Tồn sổ sách & độ lệch đang được ẩn trong khi đếm thực tế.</span>
+            <button class="btn btn-primary" onclick="revealSystemStock()">Đối soát & Hiện tồn sổ sách</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sản phẩm & Mã lô</th>
+                  <th>Vị trí</th>
+                  <th class="num">SL thực đếm</th>
+                  <th class="num">Tồn sổ sách</th>
+                  <th class="num">Độ lệch</th>
+                  <th>Lý do giải trình</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="diff-row">
+                  <td><strong>Sữa tươi tiệt trùng 1L</strong><br /><span style="color:#64748b;">SP001 · Lô: LO2611A</span></td>
+                  <td><span class="pill-loc">KHO-A1-T1</span></td>
+                  <td class="num"><input id="cnt1" class="input-sm" type="number" value="96" style="width:68px; text-align:right;" onchange="recalcAudit()" /></td>
+                  <td class="num"><span class="pill-blind sys-stock" data-val="100">???</span></td>
+                  <td class="num"><span class="pill-blind diff-cell" data-cnt="cnt1" data-sys="100">???</span></td>
+                  <td><input class="input-sm" type="text" value="Hao hụt vỡ 4 hộp khi bốc xếp" /></td>
+                </tr>
+                <tr>
+                  <td><strong>Sữa chua uống lên men</strong><br /><span style="color:#64748b;">SP004 · Lô: LO2611D</span></td>
+                  <td><span class="pill-loc">KHO-A1-T3</span></td>
+                  <td class="num"><input id="cnt2" class="input-sm" type="number" value="80" style="width:68px; text-align:right;" onchange="recalcAudit()" /></td>
+                  <td class="num"><span class="pill-blind sys-stock" data-val="80">???</span></td>
+                  <td class="num"><span class="pill-blind diff-cell" data-cnt="cnt2" data-sys="80">???</span></td>
+                  <td><input class="input-sm" type="text" value="Khớp số lượng sổ sách" /></td>
+                </tr>
+                <tr class="diff-row">
+                  <td><strong>Nước suối tinh khiết 500ml</strong><br /><span style="color:#64748b;">SP009 · Lô: LO2611W</span></td>
+                  <td><span class="pill-loc">KHO-A2-T1</span></td>
+                  <td class="num"><input id="cnt3" class="input-sm" type="number" value="147" style="width:68px; text-align:right;" onchange="recalcAudit()" /></td>
+                  <td class="num"><span class="pill-blind sys-stock" data-val="150">???</span></td>
+                  <td class="num"><span class="pill-blind diff-cell" data-cnt="cnt3" data-sys="150">???</span></td>
+                  <td><input class="input-sm" type="text" value="Chênh lệch 3 chai chờ kiểm tra" /></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>TỔNG HỢP ĐỐI SOÁT & ĐIỀU CHỈNH TỒN</span>
+            <span class="pill-warn">Blind Count</span>
+          </div>
+
+          <div class="summary-box">
+            <div class="row-between">
+              <span>Tổng mặt hàng / lô kiểm kê:</span>
+              <strong>3 dòng</strong>
+            </div>
+            <div class="row-between">
+              <span>Số dòng có chênh lệch:</span>
+              <strong id="diffLinesText" style="color:var(--accent-orange);">Ẩn (chờ đối soát)</strong>
+            </div>
+            <div class="row-between total-line">
+              <span>TỔNG ĐỘ LỆCH (doLech):</span>
+              <span id="totalDiffText">Chưa đối soát</span>
+            </div>
+          </div>
+
+          <div class="note-card">
+            <strong>Nguyên tắc kiểm kê kho mù:</strong>
+            <span>• Nhân viên đếm không nhìn thấy <em>soLuongSoSach</em> trước khi nhập <em>soLuongThucDem</em>.</span>
+            <span>• Khi phê duyệt điều chỉnh tồn, hệ thống cập nhật tồn kho và ghi nhận <em>NhatKyKiemToanAuditLog</em>.</span>
+          </div>
+
+          <button class="btn-action" onclick="approveAudit()">
+            PHÊ DUYỆT ĐIỀU CHỈNH TỒN KHO
+          </button>
+          <div class="msg" id="msgAudit"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: LẬP BIÊN BẢN XUẤT HỦY HÀNG -->
+    <div id="view-xuathuy" class="view">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">
+            <span>BIÊN BẢN XUẤT HỦY HÀNG HÓA (BienBanXuatHuy & CTBienBanXuatHuy)</span>
+            <span style="color:#64748b; font-size:12px;">Mã biên bản: BBH2026112801</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Ngày lập biên bản (ngayLap)</label>
+              <input class="input" type="text" value="28/11/2026" readonly />
+            </div>
+            <div class="field">
+              <label>Nhóm lý do hủy chính (lyDoHuy)</label>
+              <select class="select">
+                <option>Hết hạn sử dụng / Cận date quá ngưỡng</option>
+                <option>Hư hỏng, dập vỡ, rò rỉ bao bì</option>
+                <option>Không đạt chất lượng bảo quản</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Trạng thái duyệt</label>
+              <input id="disposeStatusInput" class="input" type="text" value="ChoPheDuyetHuy" readonly />
+            </div>
+          </div>
+
+          <div class="panel-title" style="margin-top:4px;">
+            <span>DANH SÁCH LÔ HÀNG ĐỀ NGHỊ XUẤT HỦY</span>
+            <button class="btn btn-secondary" onclick="addDisposeRow()">+ Thêm lô xuất hủy</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sản phẩm & Mã lô</th>
+                  <th>Hạn dùng (EXP)</th>
+                  <th>Vị trí</th>
+                  <th class="num">SL hủy</th>
+                  <th class="num">Đơn giá vốn</th>
+                  <th class="num">Giá trị ước tính</th>
+                </tr>
+              </thead>
+              <tbody id="disposeBody">
+                <tr class="expired-row">
+                  <td><strong>Sữa tươi tiệt trùng 1L</strong><br /><span style="color:#64748b;">SP001 · Lô: LO2611X</span></td>
+                  <td><span class="pill-exp">EXP: 27/11/2026</span></td>
+                  <td><span class="pill-loc">KHO-A1-T1</span></td>
+                  <td class="num">15</td>
+                  <td class="num">25.000</td>
+                  <td class="num"><strong>375.000</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Bánh mì sandwich lát</strong><br /><span style="color:#64748b;">SP005 · Lô: LO2611B</span></td>
+                  <td><span class="pill-warn">EXP: 05/12/2026</span></td>
+                  <td><span class="pill-loc">KE-B01-T1</span></td>
+                  <td class="num">6</td>
+                  <td class="num">18.000</td>
+                  <td class="num"><strong>108.000</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>TỔNG HỢP & TRÌNH PHÊ DUYỆT XUẤT HỦY</span>
+            <span class="pill-exp">Xuất hủy</span>
+          </div>
+
+          <div class="summary-box">
+            <div class="row-between">
+              <span>Số lô hàng xuất hủy:</span>
+              <strong id="disposeLotCount">2 lô</strong>
+            </div>
+            <div class="row-between">
+              <span>Tổng số lượng hủy:</span>
+              <strong id="disposeQtyCount">21 đơn vị</strong>
+            </div>
+            <div class="row-between total-line">
+              <span>GIÁ TRỊ ƯỚC TÍNH HỦY:</span>
+              <span id="disposeTotalVal">483.000đ</span>
+            </div>
+          </div>
+
+          <div class="note-card">
+            <strong>Quy tắc xuất hủy & trừ tồn:</strong>
+            <span>• Mỗi dòng gắn với <em>maLoBatchNo</em> và tính <em>giaTriUocTinh</em> để quản lý phê duyệt.</span>
+            <span>• Sau khi được phê duyệt, hệ thống trừ <em>soLuongTonKho</em> / <em>soLuongTonQuayKe</em> và ghi Audit Log.</span>
+          </div>
+
+          <button class="btn-action" onclick="approveDispose()">
+            PHÊ DUYỆT XUẤT HỦY & TRỪ TỒN KHO
+          </button>
+          <div class="msg" id="msgDispose"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let revealed = false;
+    let extraDisposeQty = 0;
+    let extraDisposeVal = 0;
+    let disposeLots = 2;
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.getElementById("view-" + tab).classList.add("active");
+    }
+
+    function revealSystemStock() {
+      revealed = true;
+      document.querySelectorAll(".sys-stock").forEach((el) => {
+        el.textContent = el.getAttribute("data-val");
+        el.className = "sys-stock";
+      });
+      recalcAudit();
+      document.getElementById("msgAudit").textContent = "Đã hiển thị tồn sổ sách & tính độ lệch (soLuongThucDem - soLuongSoSach)";
+    }
+
+    function recalcAudit() {
+      if (!revealed) return;
+      let totalDiff = 0;
+      let diffRows = 0;
+
+      document.querySelectorAll(".diff-cell").forEach((cell) => {
+        const cntId = cell.getAttribute("data-cnt");
+        const sysVal = Number(cell.getAttribute("data-sys"));
+        const cntVal = Number(document.getElementById(cntId).value || 0);
+        const diff = cntVal - sysVal;
+        totalDiff += diff;
+        if (diff !== 0) diffRows += 1;
+
+        cell.className = "diff-cell";
+        cell.style.fontWeight = "700";
+        cell.style.color = diff < 0 ? "#b91c1c" : diff > 0 ? "#15803d" : "#334155";
+        cell.textContent = (diff > 0 ? "+" : "") + diff;
+      });
+
+      document.getElementById("diffLinesText").textContent = diffRows + " / 3 dòng lệch";
+      document.getElementById("totalDiffText").textContent = (totalDiff > 0 ? "+" : "") + totalDiff + " đơn vị";
+    }
+
+    function approveAudit() {
+      if (!revealed) revealSystemStock();
+      document.getElementById("auditStatusInput").value = "DaDieuChinhTon";
+      document.getElementById("msgAudit").textContent = "Đã phê duyệt phiếu PKK2026112802, cập nhật tồn kho & ghi Audit Log!";
+    }
+
+    function addDisposeRow() {
+      disposeLots += 1;
+      const qty = 10;
+      const price = 16500;
+      const val = qty * price;
+      extraDisposeQty += qty;
+      extraDisposeVal += val;
+
+      const tbody = document.getElementById("disposeBody");
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>Sữa chua uống lên men</strong><br /><span style="color:#64748b;">SP004 · Lô: LO2610Y</span></td>
+        <td><span class="pill-exp">EXP: 26/11/2026</span></td>
+        <td><span class="pill-loc">KHO-A1-T3</span></td>
+        <td class="num">${qty}</td>
+        <td class="num">${price.toLocaleString("vi-VN")}</td>
+        <td class="num"><strong>${val.toLocaleString("vi-VN")}</strong></td>
+      `;
+      tbody.appendChild(tr);
+
+      document.getElementById("disposeLotCount").textContent = disposeLots + " lô";
+      document.getElementById("disposeQtyCount").textContent = (21 + extraDisposeQty) + " đơn vị";
+      document.getElementById("disposeTotalVal").textContent = (483000 + extraDisposeVal).toLocaleString("vi-VN") + "đ";
+      document.getElementById("msgDispose").textContent = "Đã thêm lô LO2610Y vào biên bản xuất hủy";
+    }
+
+    function approveDispose() {
+      document.getElementById("disposeStatusInput").value = "DaPheDuyetHuy";
+      document.getElementById("msgDispose").textContent = "Đã phê duyệt biên bản BBH2026112801 và trừ tồn kho lô hàng!";
+    }
+  </script>
+</body>
+</html>

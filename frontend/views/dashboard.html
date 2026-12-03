@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard & Audit Log - Hệ thống Quản lý Siêu thị Thông minh</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent-orange: #ea580c;
+      --accent-blue: #1d4ed8;
+      --accent-purple: #6d28d9;
+      --accent-red: #b91c1c;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; }
+
+    .app-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    .topbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand { font-weight: 700; font-size: 15px; color: #5eead4; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(255,255,255,0.12); color: #e2e8f0; }
+    .badge-append { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+
+    .content { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 18px; font-weight: 800; color: var(--text); }
+    .kpi-sub { font-size: 11px; color: var(--muted); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 1.45fr;
+      gap: 14px;
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chart-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 7px;
+    }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .bar-track {
+      height: 9px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.25s;
+    }
+
+    .bar-fill.today { background: var(--accent-orange); }
+
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 360px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { background: #f8fafc; color: var(--muted); text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); font-weight: 600; position: sticky; top: 0; }
+    td { padding: 7px 9px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+    td.num, th.num { text-align: right; }
+
+    .pill { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+    .pill-teal { background: #ccfbf1; color: #0f766e; }
+    .pill-orange { background: #ffedd5; color: #c2410c; }
+    .pill-blue { background: #dbeafe; color: #1d4ed8; }
+    .pill-purple { background: #ede9fe; color: #6d28d9; }
+    .pill-red { background: #fee2e2; color: #b91c1c; }
+
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="brand">SMART MART BI - DASHBOARD & AUDIT LOG</span>
+        <span class="badge" id="roleBadge">Vai trò: Quản lý siêu thị</span>
+        <span class="badge badge-append">● Audit Log: Append-Only Protected</span>
+      </div>
+      <span class="badge" id="syncBadge">Đồng bộ thời gian thực giữa các phân hệ</span>
+    </div>
+
+    <div class="content">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">DOANH THU HÔM NAY</span>
+          <span class="kpi-value" id="kpiRev" style="color:var(--primary-dark);">6.300.000đ</span>
+          <span class="kpi-sub" id="kpiInv">18 hóa đơn POS</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">TỔNG TỒN KHO (ĐVT)</span>
+          <span class="kpi-value" id="kpiStock">580</span>
+          <span class="kpi-sub">Kho lưu trữ + Quầy kệ</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">LÔ CẬN DATE / FEFO</span>
+          <span class="kpi-value" id="kpiNearExp" style="color:var(--accent-orange);">4 lô</span>
+          <span class="kpi-sub">Đang áp Dynamic Markdown</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">MẶT HÀNG DƯỚI ROP</span>
+          <span class="kpi-value" id="kpiRop" style="color:var(--accent-red);">2 SP</span>
+          <span class="kpi-sub" id="kpiPoStatus">PO: ChoPheDuyetPO</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">NGÂN SÁCH KM2026T11</span>
+          <span class="kpi-value" id="kpiPromoPct" style="color:var(--accent-purple);">92.5%</span>
+          <span class="kpi-sub" id="kpiPromoStatus">DangChay</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">TỔNG CÔNG NỢ NCC</span>
+          <span class="kpi-value" id="kpiDebt" style="color:var(--accent-blue);">83.700.000đ</span>
+          <span class="kpi-sub" id="kpiUncStatus">UNC: ChoPheDuyetChi</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">
+            <span>BIỂU ĐỒ DOANH THU 7 NGÀY & HÓA ĐƠN POS MỚI NHẤT</span>
+            <span class="pill pill-teal">Real-time</span>
+          </div>
+          <div id="revChart"></div>
+
+          <div class="panel-title" style="margin-top:4px;">
+            <span>GIAO DỊCH POS GẦN ĐÂY</span>
+            <span class="pill pill-orange" id="offlineModeTag">Online Sync</span>
+          </div>
+          <div class="table-wrap" style="max-height:200px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã hóa đơn</th>
+                  <th>Giờ lập</th>
+                  <th>Phương thức</th>
+                  <th class="num">Tiền thanh toán</th>
+                </tr>
+              </thead>
+              <tbody id="invoiceBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>NHẬT KÝ KIỂM TOÁN HỆ THỐNG (NhatKyKiemToanAuditLog)</span>
+            <span class="pill pill-purple" id="logCountBadge">4 bản ghi · Chỉ ghi</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Người thực hiện / Vai trò</th>
+                  <th>Hành động</th>
+                  <th>Bảng & Mã</th>
+                  <th>Chi tiết thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="auditBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/store.js"></script>
+  <script>
+    function fmt(n) {
+      return Math.max(0, Math.round(n)).toLocaleString("vi-VN") + "đ";
+    }
+
+    function renderDashboard(st) {
+      const roleInfo = STORE.getRoleInfo();
+      document.getElementById("roleBadge").textContent = "Vai trò: " + roleInfo.label + " (" + roleInfo.user + ")";
+
+      document.getElementById("kpiRev").textContent = fmt(st.kpis.todayRevenue);
+      document.getElementById("kpiInv").textContent = st.kpis.invoiceCount + " hóa đơn POS";
+      document.getElementById("kpiStock").textContent = st.kpis.totalStock.toLocaleString("vi-VN");
+      document.getElementById("kpiNearExp").textContent = st.kpis.nearExpiryLots + " lô";
+      document.getElementById("kpiRop").textContent = st.kpis.ropAlertCount + " SP";
+      document.getElementById("kpiPoStatus").textContent = "PO: " + st.statuses.poStatus;
+
+      const pct = Math.min(100, (st.promo.usedBudget / Math.max(1, st.promo.maxBudget)) * 100);
+      document.getElementById("kpiPromoPct").textContent = pct.toFixed(1) + "%";
+      document.getElementById("kpiPromoStatus").textContent = st.promo.status;
+
+      const totalDebt = st.suppliers.reduce((s, x) => s + x.debt, 0);
+      document.getElementById("kpiDebt").textContent = fmt(totalDebt);
+      document.getElementById("kpiUncStatus").textContent = "UNC: " + st.statuses.uncStatus;
+
+      const offlineTag = document.getElementById("offlineModeTag");
+      offlineTag.textContent = st.posOffline ? "POS Offline Mode" : "Online Sync";
+      offlineTag.className = "pill " + (st.posOffline ? "pill-red" : "pill-teal");
+
+      const revDays = [
+        { day: "27/11", val: 7400000 },
+        { day: "28/11", val: 8200000 },
+        { day: "29/11", val: 7500000 },
+        { day: "30/11", val: 9100000 },
+        { day: "01/12", val: 10400000 },
+        { day: "02/12", val: 9800000 },
+        { day: "Hôm nay", val: st.kpis.todayRevenue, today: true }
+      ];
+      const maxVal = Math.max(...revDays.map((d) => d.val), 1);
+      document.getElementById("revChart").innerHTML = revDays.map((d) => {
+        const w = Math.round((d.val / maxVal) * 100);
+        return `
+          <div class="chart-row">
+            <div class="chart-head">
+              <span>${d.today ? "<strong>" + d.day + "</strong>" : d.day}</span>
+              <span><strong>${fmt(d.val)}</strong></span>
+            </div>
+            <div class="bar-track"><div class="bar-fill ${d.today ? "today" : ""}" style="width:${w}%"></div></div>
+          </div>`;
+      }).join("");
+
+      document.getElementById("invoiceBody").innerHTML = st.invoices.map((inv) => `
+        <tr>
+          <td><strong>${inv.id}</strong> ${inv.offline ? '<span class="pill pill-red">Offline</span>' : ''}</td>
+          <td>${inv.time}</td>
+          <td>${inv.method}</td>
+          <td class="num"><strong>${fmt(inv.amount)}</strong></td>
+        </tr>`).join("");
+
+      document.getElementById("logCountBadge").textContent = st.auditLogs.length + " bản ghi · Chỉ ghi";
+      document.getElementById("auditBody").innerHTML = st.auditLogs.map((log) => `
+        <tr>
+          <td>${log.time}</td>
+          <td><strong>${log.user}</strong><br /><span style="color:#64748b;font-size:11px;">${log.role}</span></td>
+          <td><span class="pill pill-blue">${log.action}</span></td>
+          <td><strong>${log.table}</strong><br /><span style="color:#64748b;font-size:11px;">${log.recordId}</span></td>
+          <td>${log.detail}</td>
+        </tr>`).join("");
+    }
+
+    STORE.onSync(renderDashboard);
+    renderDashboard(STORE.getState());
+  </script>
+</body>
+</html>

@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POS - Hệ thống Quản lý Siêu thị Thông minh</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent-orange: #ea580c;
+      --accent-orange-bg: #fff7ed;
+      --accent-blue: #1d4ed8;
+      --accent-blue-bg: #eff6ff;
+      --accent-purple: #6d28d9;
+      --accent-purple-bg: #f5f3ff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+
+    .pos-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    /* Top bar */
+    .topbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      color: #5eead4;
+      letter-spacing: 0.3px;
+    }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .badge-online {
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .badge-shift {
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Main 2-column layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 14px;
+      padding: 14px;
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Scan bar */
+    .scan-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input, .input-sm, .select-sm {
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 8px 11px;
+      font-size: 13px;
+      outline: none;
+      background: #fff;
+    }
+
+    .input {
+      flex: 1;
+    }
+
+    .input:focus, .input-sm:focus, .select-sm:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+    }
+
+    /* Cart table */
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    tr.near-exp {
+      background: var(--accent-orange-bg);
+    }
+
+    .tag-markdown {
+      display: inline-block;
+      margin-top: 3px;
+      background: #ffedd5;
+      color: var(--accent-orange);
+      border: 1px solid #fdba74;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .tag-cross {
+      display: inline-block;
+      margin-top: 3px;
+      background: var(--accent-blue-bg);
+      color: var(--accent-blue);
+      border: 1px solid #93c5fd;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Cross-sell box */
+    .cross-box {
+      background: var(--accent-blue-bg);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .cross-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent-blue);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .cross-items {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .cross-card {
+      background: #fff;
+      border: 1px solid #dbeafe;
+      border-radius: 7px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .cross-price {
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+
+    .btn-mini {
+      background: var(--accent-blue);
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Right column: CRM, Promo & Payment */
+    .section-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #f8fafc;
+    }
+
+    .section-heading {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .member-meta {
+      margin-top: 8px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tier-gold {
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+    }
+
+    .promo-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .promo-budget {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--accent-purple);
+      background: var(--accent-purple-bg);
+      border: 1px solid #ddd6fe;
+      border-radius: 5px;
+      padding: 4px 8px;
+    }
+
+    .summary-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .discount-text {
+      color: var(--accent-orange);
+      font-weight: 600;
+    }
+
+    .total-box {
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .total-label {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .total-amount {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .pay-methods {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .pay-btn {
+      padding: 7px 6px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pay-btn.active {
+      background: #ecfdf5;
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+
+    .btn-checkout {
+      width: 100%;
+      padding: 11px;
+      font-size: 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-checkout:hover {
+      background: var(--primary-dark);
+    }
+
+    .status-note {
+      font-size: 11.5px;
+      color: var(--success);
+      text-align: center;
+      min-height: 16px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="pos-shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="brand">SMART MART POS</span>
+        <span class="badge badge-shift">Mã ca: CA2026112801</span>
+        <span class="badge badge-shift">Thu ngân: NV01 - La Quang Vinh</span>
+        <span class="badge badge-online">● Online | Sync Ready</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn-ghost" onclick="notify('Đã lưu hóa đơn tạm HDTREO2026112802')">Treo hóa đơn (F7)</button>
+        <button class="btn-ghost" onclick="notify('Đang mở danh sách hóa đơn treo (1)')">Phục hồi (F8)</button>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- Left: Scan, Cart, Cross-sell -->
+      <div class="panel">
+        <div class="scan-row">
+          <input id="scanInput" class="input" type="text" placeholder="Quét mã vạch / Mã lô Batch No / Mã PLU cân điện tử (VD: 893456001)..." />
+          <input id="qtyInput" class="input-sm" type="number" value="1" min="1" style="width: 72px;" />
+          <button class="btn btn-primary" onclick="addSampleItem()">+ Thêm hàng</button>
+          <button class="btn btn-secondary" onclick="notify('Đã hủy giỏ hàng hiện tại')">Hủy giỏ</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 38px;">#</th>
+                <th>Sản phẩm / Lô hàng</th>
+                <th style="width: 64px;">ĐVT</th>
+                <th class="num" style="width: 56px;">SL</th>
+                <th class="num" style="width: 96px;">Đơn giá</th>
+                <th class="num" style="width: 92px;">Giảm giá</th>
+                <th class="num" style="width: 108px;">Thành tiền</th>
+              </tr>
+            </thead>
+            <tbody id="cartBody">
+              <tr class="near-exp">
+                <td>1</td>
+                <td>
+                  <strong>Sữa tươi tiệt trùng 1L</strong> <span style="color:#64748b;">(Lô: LO2611A · EXP: 01/12/2026)</span><br />
+                  <span class="tag-markdown">Dynamic Markdown -20% (Còn 3 ngày)</span>
+                </td>
+                <td>Hộp</td>
+                <td class="num">2</td>
+                <td class="num">32.000</td>
+                <td class="num discount-text">-12.800</td>
+                <td class="num"><strong>51.200</strong></td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>
+                  <strong>Bánh mì sandwich lát</strong> <span style="color:#64748b;">(Lô: LO2611B · EXP: 05/12/2026)</span>
+                </td>
+                <td>Gói</td>
+                <td class="num">1</td>
+                <td class="num">24.000</td>
+                <td class="num">0</td>
+                <td class="num"><strong>24.000</strong></td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>
+                  <strong>Mứt dâu tây 250g</strong> <span style="color:#64748b;">(Lô: LO2610M · EXP: 20/05/2027)</span><br />
+                  <span class="tag-cross">Gợi ý bán chéo áp dụng</span>
+                </td>
+                <td>Hũ</td>
+                <td class="num">1</td>
+                <td class="num">38.000</td>
+                <td class="num discount-text">-3.800</td>
+                <td class="num"><strong>34.200</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cross-box">
+          <div class="cross-title">
+            <span>GỢI Ý BÁN CHÉO (CROSS-SELLING) THEO GIỎ HÀNG</span>
+            <span>Ưu đãi mua kèm hôm nay</span>
+          </div>
+          <div class="cross-items">
+            <div class="cross-card">
+              <div><strong>Bơ lạt Anchor 100g</strong></div>
+              <div class="cross-price">Giá ưu đãi: 26.500đ</div>
+              <button class="btn-mini" onclick="addCrossItem('Bơ lạt Anchor 100g', 26500)">+ Thêm vào giỏ</button>
+            </div>
+            <div class="cross-card">
+              <div><strong>Ngũ cốc yến mạch 400g</strong></div>
+              <div class="cross-price">Giá ưu đãi: 45.000đ</div>
+              <button class="btn-mini" onclick="addCrossItem('Ngũ cốc yến mạch 400g', 45000)">+ Thêm vào giỏ</button>
+            </div>
+            <div class="cross-card">
+              <div><strong>Phô mai lát 12 miếng</strong></div>
+              <div class="cross-price">Giá ưu đãi: 29.000đ</div>
+              <button class="btn-mini" onclick="addCrossItem('Phô mai lát 12 miếng', 29000)">+ Thêm vào giỏ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: CRM, Promo & Payment -->
+      <div class="panel">
+        <div class="section-box">
+          <div class="section-heading">
+            <span>KHÁCH HÀNG HỘI VIÊN (CRM) & CẤN TRỪ ĐIỂM</span>
+            <span style="font-size:11px; color:#64748b;">HV0012</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <input class="input-sm" style="flex:1;" type="text" value="0909123456" placeholder="Nhập SĐT / Mã hội viên..." />
+            <button class="btn btn-secondary" onclick="notify('Đã tìm thấy hội viên HV0012: Trần Minh Anh')">Tra cứu</button>
+          </div>
+          <div class="member-meta">
+            <div>
+              <strong>Trần Minh Anh</strong> <span class="tier-gold">Hạng Vàng</span><br />
+              <span style="color:#64748b;">Điểm khả dụng: <strong>450 điểm</strong> (1 điểm = 100đ)</span>
+            </div>
+            <div style="text-align:right;">
+              <label style="font-size:11px; color:#64748b; display:block;">Dùng điểm</label>
+              <input id="pointsInput" class="input-sm" type="number" value="100" min="0" max="450" step="10" style="width:76px;" onchange="recalc()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-heading">
+            <span>KHUYẾN MÃI & E-VOUCHER</span>
+            <span style="font-size:11px; color:var(--accent-purple);">KM2026T11</span>
+          </div>
+          <div class="promo-row">
+            <select id="promoSelect" class="select-sm" style="flex:1;" onchange="recalc()">
+              <option value="10000" data-budget="Ngân sách còn: 8.450.000đ / 20.000.000đ">VOUCHER10K - Giảm 10.000đ đơn từ 100k</option>
+              <option value="15000" data-budget="Ngân sách còn: 4.120.000đ / 15.000.000đ">FLASH15K - Ưu đãi thành viên tháng 11 (-15.000đ)</option>
+              <option value="0" data-budget="Không áp dụng thêm chương trình khuyến mãi">Không dùng E-Voucher</option>
+            </select>
+            <button class="btn btn-secondary" onclick="applyPromo()">Áp dụng</button>
+          </div>
+          <div id="promoBudget" class="promo-budget">Ngân sách còn: 8.450.000đ / 20.000.000đ</div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-heading">
+            <span>TỔNG KẾT HÓA ĐƠN</span>
+            <span style="font-size:11px; color:#334155;">HD202611280018</span>
+          </div>
+          <div class="summary-lines">
+            <div class="summary-row">
+              <span>Tổng tiền gốc:</span>
+              <span id="grossAmount">129.800đ</span>
+            </div>
+            <div class="summary-row">
+              <span>Giảm Dynamic Markdown:</span>
+              <span class="discount-text">-12.800đ</span>
+            </div>
+            <div class="summary-row">
+              <span>Giảm khuyến mãi / Bán chéo:</span>
+              <span class="discount-text" id="promoDiscount">-13.800đ</span>
+            </div>
+            <div class="summary-row">
+              <span>Cấn trừ điểm hội viên:</span>
+              <span class="discount-text" id="pointDiscount">-10.000đ</span>
+            </div>
+            <div class="total-box">
+              <span class="total-label">KHÁCH PHẢI TRẢ:</span>
+              <span class="total-amount" id="finalAmount">93.200đ</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-heading">PHƯƠNG THỨC THANH TOÁN</div>
+          <div class="pay-methods">
+            <button class="pay-btn active" onclick="selectPay(this, 'Tiền mặt')">Tiền mặt</button>
+            <button class="pay-btn" onclick="selectPay(this, 'VietQR động')">VietQR động</button>
+            <button class="pay-btn" onclick="selectPay(this, 'Thẻ POS / Ví')">Thẻ POS / Ví</button>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:12.5px;">
+            <span>Tiền khách đưa:</span>
+            <input id="cashGiven" class="input-sm" type="number" value="100000" style="width:130px; text-align:right;" oninput="recalc()" />
+            <span>Thối lại: <strong id="changeAmount">6.800đ</strong></span>
+          </div>
+          <button class="btn-checkout" onclick="notify('Đã lưu hóa đơn HD202611280018, trừ tồn kho & tích điểm thành công!')">
+            THANH TOÁN & IN HÓA ĐƠN (F12)
+          </button>
+          <div class="status-note" id="statusNote"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let extraTotal = 0;
+    const baseGross = 129800;
+    const markdownDiscount = 12800;
+    const crossBaseDiscount = 3800;
+
+    function fmt(n) {
+      return Math.max(0, Math.round(n)).toLocaleString("vi-VN") + "đ";
+    }
+
+    function applyPromo() {
+      recalc();
+      notify("Đã kiểm tra trần ngân sách & áp dụng khuyến mãi");
+    }
+
+    function recalc() {
+      const pts = Math.max(0, Math.min(450, Number(document.getElementById("pointsInput").value || 0)));
+      const pointMoney = pts * 100;
+      const selectEl = document.getElementById("promoSelect");
+      const voucherMoney = Number(selectEl.value || 0);
+      const budgetText = selectEl.options[selectEl.selectedIndex].getAttribute("data-budget");
+      const totalPromo = crossBaseDiscount + voucherMoney;
+      const gross = baseGross + extraTotal;
+      const net = Math.max(0, gross - markdownDiscount - totalPromo - pointMoney);
+      const cash = Number(document.getElementById("cashGiven").value || 0);
+      const change = Math.max(0, cash - net);
+
+      document.getElementById("promoBudget").textContent = budgetText;
+      document.getElementById("grossAmount").textContent = fmt(gross);
+      document.getElementById("promoDiscount").textContent = "-" + fmt(totalPromo);
+      document.getElementById("pointDiscount").textContent = "-" + fmt(pointMoney);
+      document.getElementById("finalAmount").textContent = fmt(net);
+      document.getElementById("changeAmount").textContent = fmt(change);
+    }
+
+    function appendRow(name, noteHtml, unit, qty, price, discount, total) {
+      const tbody = document.getElementById("cartBody");
+      const idx = tbody.rows.length + 1;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${idx}</td>
+        <td><strong>${name}</strong> ${noteHtml}</td>
+        <td>${unit}</td>
+        <td class="num">${qty}</td>
+        <td class="num">${price.toLocaleString("vi-VN")}</td>
+        <td class="num ${discount > 0 ? "discount-text" : ""}">${discount > 0 ? "-" + discount.toLocaleString("vi-VN") : "0"}</td>
+        <td class="num"><strong>${total.toLocaleString("vi-VN")}</strong></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function addSampleItem() {
+      const qty = Math.max(1, Number(document.getElementById("qtyInput").value || 1));
+      const price = 18000;
+      const total = qty * price;
+      extraTotal += total;
+      appendRow(
+        "Nước suối tinh khiết 500ml",
+        '<span style="color:#64748b;">(Lô: LO2611W · EXP: 15/08/2027)</span>',
+        "Chai",
+        qty,
+        price,
+        0,
+        total
+      );
+      recalc();
+      notify("Đã thêm sản phẩm vào giỏ hàng");
+    }
+
+    function addCrossItem(name, promoPrice) {
+      extraTotal += promoPrice;
+      appendRow(
+        name,
+        '<br /><span class="tag-cross">Gợi ý bán chéo</span>',
+        "Món",
+        1,
+        promoPrice,
+        0,
+        promoPrice
+      );
+      recalc();
+      notify("Đã thêm gợi ý bán chéo: " + name);
+    }
+
+    function selectPay(btn, method) {
+      document.querySelectorAll(".pay-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      notify("Đã chọn phương thức thanh toán: " + method);
+    }
+
+    function notify(msg) {
+      document.getElementById("statusNote").textContent = msg;
+    }
+
+    recalc();
+  </script>
+</body>
+</html>

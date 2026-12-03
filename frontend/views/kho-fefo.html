@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kho & FEFO - Hệ thống Quản lý Siêu thị Thông minh</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent-orange: #ea580c;
+      --accent-orange-bg: #fff7ed;
+      --accent-blue: #1d4ed8;
+      --accent-blue-bg: #eff6ff;
+      --accent-amber: #b45309;
+      --accent-amber-bg: #fffbeb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+
+    .app-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    .topbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      color: #5eead4;
+    }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: #1e293b;
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .view {
+      display: none;
+      padding: 14px;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 14px;
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+
+    .input, .select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      background: #fff;
+      outline: none;
+    }
+
+    .input:focus, .select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.14);
+    }
+
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 8px 9px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    tr.fefo-top {
+      background: var(--accent-orange-bg);
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-fefo {
+      background: #ffedd5;
+      color: var(--accent-orange);
+      border: 1px solid #fdba74;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .pill-loc {
+      background: var(--accent-blue-bg);
+      color: var(--accent-blue);
+      border: 1px solid #bfdbfe;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .pill-ok {
+      background: #dcfce7;
+      color: var(--success);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .summary-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12.5px;
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .total-line {
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 8px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-action {
+      width: 100%;
+      padding: 10px;
+      font-size: 13.5px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .planogram-card {
+      background: var(--accent-amber-bg);
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #78350f;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .msg {
+      font-size: 11.5px;
+      color: var(--success);
+      text-align: center;
+      min-height: 16px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="brand">SMART MART WMS - KHO & FEFO</span>
+        <span class="badge">Nhân viên kho: NV02 - Nguyễn Trọng Tuyển</span>
+        <span class="badge">Chi nhánh: CN01 - TP.HCM</span>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('nhapkho', this)">1. Nhập kho theo lô (Batch/EXP)</button>
+        <button class="tab-btn" onclick="switchTab('fefo', this)">2. Lập lộ trình châm hàng FEFO</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: NHẬP KHO THEO LÔ -->
+    <div id="view-nhapkho" class="view active">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">
+            <span>THÔNG TIN PHIẾU NHẬP KHO (PhieuNhapKho)</span>
+            <span style="color:#64748b; font-size:12px;">Mã phiếu: PN20261128005</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Nhà cung cấp (maNCC)</label>
+              <select class="select">
+                <option>NCC01 - Vinamilk</option>
+                <option>NCC02 - Acecook Việt Nam</option>
+                <option>NCC03 - Nestlé Việt Nam</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Số chứng từ giao hàng NCC</label>
+              <input class="input" type="text" value="CTGH-20261128-88" />
+            </div>
+            <div class="field">
+              <label>Đơn đặt hàng PO liên kết</label>
+              <input class="input" type="text" value="PO20261126009" />
+            </div>
+          </div>
+
+          <div class="panel-title" style="margin-top:4px;">
+            <span>CHI TIẾT LÔ HÀNG NHẬP (CTPhieuNhapKho & LoHang)</span>
+            <button class="btn btn-secondary" onclick="addBatchRow()">+ Thêm dòng lô hàng</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sản phẩm</th>
+                  <th>Mã lô (maLoBatchNo)</th>
+                  <th>NSX / EXP</th>
+                  <th>Vị trí lưu kho</th>
+                  <th class="num">SL nhận</th>
+                  <th class="num">Đơn giá</th>
+                  <th class="num">Thành tiền</th>
+                </tr>
+              </thead>
+              <tbody id="batchBody">
+                <tr>
+                  <td><strong>Sữa tươi tiệt trùng 1L</strong><br /><span style="color:#64748b;">SP001</span></td>
+                  <td><strong>LO2611C</strong></td>
+                  <td>NSX: 25/11/2026<br /><strong>EXP: 25/05/2027</strong></td>
+                  <td><span class="pill-loc">KHO-A1-T2</span></td>
+                  <td class="num">120</td>
+                  <td class="num">25.000</td>
+                  <td class="num"><strong>3.000.000</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Sữa chua uống lên men</strong><br /><span style="color:#64748b;">SP004</span></td>
+                  <td><strong>LO2611D</strong></td>
+                  <td>NSX: 26/11/2026<br /><strong>EXP: 26/12/2026</strong></td>
+                  <td><span class="pill-loc">KHO-A1-T3</span></td>
+                  <td class="num">80</td>
+                  <td class="num">16.500</td>
+                  <td class="num"><strong>1.320.000</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>TỔNG HỢP & XÁC NHẬN NHẬP KHO</span>
+            <span class="pill-ok">Trạng thái: ChoXacNhan</span>
+          </div>
+
+          <div class="summary-box">
+            <div class="row-between">
+              <span>Số lượng lô hàng nhập:</span>
+              <strong id="batchCount">2 lô</strong>
+            </div>
+            <div class="row-between">
+              <span>Tổng số lượng thực nhận:</span>
+              <strong id="totalQty">200 đơn vị</strong>
+            </div>
+            <div class="row-between total-line">
+              <span>TỔNG TIỀN NHẬP:</span>
+              <span id="totalImport">4.320.000đ</span>
+            </div>
+          </div>
+
+          <div class="planogram-card">
+            <strong>Quy tắc kiểm soát lô & Planogram khi nhập kho:</strong>
+            <span>• Bắt buộc ghi nhận <em>maLoBatchNo</em> và <em>hanSuDungEXP</em> cho từng lô hàng.</span>
+            <span>• Cập nhật <em>soLuongTonKho</em> theo lô và kiểm tra <em>sucChuaToiDa</em> của vị trí lưu trữ.</span>
+          </div>
+
+          <button class="btn-action" onclick="confirmImport()">
+            XÁC NHẬN NHẬP KHO & TĂNG TỒN KHO
+          </button>
+          <div class="msg" id="msg1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: LẬP LỘ TRÌNH CHÂM HÀNG FEFO -->
+    <div id="view-fefo" class="view">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">
+            <span>LỆNH CHÂM HÀNG FEFO (LenhChamHang & ChiTietChamHang)</span>
+            <span style="color:#64748b; font-size:12px;">Mã lệnh: LCH2026112803</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>Phân vùng quầy kệ Planogram</label>
+              <select id="zoneSelect" class="select" onchange="setMsg('msg2', 'Đã lọc vị trí quầy kệ theo phân vùng: ' + this.value)">
+                <option value="QuayKeTrungBay - Khu Sữa & Đồ uống">Quầy kệ - Khu Sữa & Đồ uống</option>
+                <option value="QuayKeTrungBay - Khu Hàng khô">Quầy kệ - Khu Hàng khô</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Nhân viên lấy hàng kho</label>
+              <select class="select">
+                <option>NV02 - Nguyễn Trọng Tuyển</option>
+                <option>NV03 - Phạm Quốc Tiến</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Nhân viên xếp quầy kệ</label>
+              <select class="select">
+                <option>NV04 - Mai Thúy Vy</option>
+                <option>NV05 - Phạm Thị Khánh Hòa</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:12.5px;">Lộ trình ưu tiên xuất lô cận date trước (FEFO)</strong>
+            <button class="btn btn-primary" onclick="setMsg('msg2', 'Đã tự động sắp xếp lộ trình FEFO theo hạn sử dụng EXP sớm nhất!')">
+              Tự động lập lộ trình FEFO
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thứ tự</th>
+                  <th>Sản phẩm & Mã lô</th>
+                  <th>EXP / Còn lại</th>
+                  <th>Vị trí nguồn → Đích</th>
+                  <th class="num">Tồn kệ / Min-Max</th>
+                  <th class="num">SL cần châm</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="fefo-top">
+                  <td><strong>#1</strong></td>
+                  <td>
+                    <strong>Sữa tươi tiệt trùng 1L</strong><br />
+                    <span class="pill-fefo">Lô: LO2611A (Ưu tiên 1)</span>
+                  </td>
+                  <td><strong>01/12/2026</strong><br /><span style="color:var(--accent-orange); font-weight:700;">Còn 3 ngày</span></td>
+                  <td><span class="pill-loc">KHO-A1-T1</span> → <span class="pill-loc">KE-S02-T2</span></td>
+                  <td class="num">8 / 15–40</td>
+                  <td class="num"><strong>25</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>#2</strong></td>
+                  <td>
+                    <strong>Sữa tươi tiệt trùng 1L</strong><br />
+                    <span style="color:#64748b;">Lô: LO2611C</span>
+                  </td>
+                  <td><strong>25/05/2027</strong><br /><span style="color:#64748b;">Còn 178 ngày</span></td>
+                  <td><span class="pill-loc">KHO-A1-T2</span> → <span class="pill-loc">KE-S02-T2</span></td>
+                  <td class="num">8 / 15–40</td>
+                  <td class="num"><strong>7</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>#3</strong></td>
+                  <td>
+                    <strong>Sữa chua uống lên men</strong><br />
+                    <span class="pill-fefo">Lô: LO2611D</span>
+                  </td>
+                  <td><strong>26/12/2026</strong><br /><span style="color:#64748b;">Còn 28 ngày</span></td>
+                  <td><span class="pill-loc">KHO-A1-T3</span> → <span class="pill-loc">KE-S04-T1</span></td>
+                  <td class="num">6 / 12–30</td>
+                  <td class="num"><strong>18</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>THEO DÕI THỰC HIỆN CHÂM HÀNG</span>
+            <span class="pill-loc">Planogram</span>
+          </div>
+
+          <div class="summary-box">
+            <div class="row-between">
+              <span>Tổng dòng châm hàng:</span>
+              <strong>3 dòng</strong>
+            </div>
+            <div class="row-between">
+              <span>Tổng số lượng yêu cầu:</span>
+              <strong>50 đơn vị</strong>
+            </div>
+            <div class="row-between">
+              <span>Cảnh báo lô sắp hết hạn:</span>
+              <strong style="color:var(--accent-orange);">1 lô (LO2611A - 3 ngày)</strong>
+            </div>
+            <div class="row-between total-line">
+              <span>TRẠNG THÁI LỆNH:</span>
+              <span>DaLapLoTrinh</span>
+            </div>
+          </div>
+
+          <div class="planogram-card">
+            <strong>Nguyên tắc vận hành FEFO & Quầy kệ:</strong>
+            <span>• Ưu tiên xuất lô có <em>hanSuDungEXP</em> sớm nhất (FEFO) trước khi lấy lô nhập mới hơn.</span>
+            <span>• Khi xếp hàng lên quầy kệ, chuyển tồn từ <em>soLuongTonKho</em> sang <em>soLuongTonQuayKe</em> và kiểm soát ngưỡng <em>mucTonToiThieuShelf / mucTonToiDaShelf</em>.</span>
+          </div>
+
+          <button class="btn-action" onclick="confirmFefo()">
+            LƯU LỆNH & CẬP NHẬT TỒN QUẦY KỆ
+          </button>
+          <div class="msg" id="msg2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/store.js"></script>
+  <script>
+    let extraQty = 0;
+    let extraMoney = 0;
+    let rowCount = 2;
+    let addedBatches = [];
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.getElementById("view-" + tab).classList.add("active");
+    }
+
+    function addBatchRow() {
+      rowCount += 1;
+      const qty = 50;
+      const unitPrice = 20000;
+      const lineTotal = qty * unitPrice;
+      const code = "LO2611E" + (rowCount > 3 ? "-" + rowCount : "");
+      extraQty += qty;
+      extraMoney += lineTotal;
+      addedBatches.push({ code: code, product: "Sữa hạt óc chó 180ml", qty: qty, exp: "27/08/2027", loc: "KHO-A2-T1" });
+
+      const tbody = document.getElementById("batchBody");
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>Sữa hạt óc chó 180ml</strong><br /><span style="color:#64748b;">SP007</span></td>
+        <td><strong>${code}</strong></td>
+        <td>NSX: 27/11/2026<br /><strong>EXP: 27/08/2027</strong></td>
+        <td><span class="pill-loc">KHO-A2-T1</span></td>
+        <td class="num">${qty}</td>
+        <td class="num">${unitPrice.toLocaleString("vi-VN")}</td>
+        <td class="num"><strong>${lineTotal.toLocaleString("vi-VN")}</strong></td>
+      `;
+      tbody.appendChild(tr);
+
+      document.getElementById("batchCount").textContent = rowCount + " lô";
+      document.getElementById("totalQty").textContent = (200 + extraQty) + " đơn vị";
+      document.getElementById("totalImport").textContent = (4320000 + extraMoney).toLocaleString("vi-VN") + "đ";
+      setMsg("msg1", "Đã thêm lô hàng mới " + code + " vào phiếu nhập");
+    }
+
+    function confirmImport() {
+      const st = STORE.getState();
+      const importedQty = 200 + extraQty;
+      const importedVal = 4320000 + extraMoney;
+      st.kpis.totalStock += importedQty;
+      addedBatches.forEach((b) => st.batches.unshift(b));
+      addedBatches = [];
+      STORE.addLog(
+        "IMPORT_BATCH",
+        "PhieuNhapKho",
+        "PN20261128005",
+        `Xác nhận nhập ${rowCount} lô (+${importedQty} ĐVT), tổng trị giá ${importedVal.toLocaleString("vi-VN")}đ`
+      );
+      STORE.save("import_batch");
+      setMsg("msg1", `Đã xác nhận phiếu PN20261128005 (+${importedQty} ĐVT vào tồn kho) & ghi Audit Log!`);
+    }
+
+    function confirmFefo() {
+      const st = STORE.getState();
+      const zone = document.getElementById("zoneSelect").value;
+      STORE.addLog(
+        "FEFO_RESTOCK",
+        "LenhChamHang",
+        "LCH2026112803",
+        `Hoàn tất lộ trình châm hàng FEFO (${zone}) - 50 đơn vị từ Kho lên Quầy kệ`
+      );
+      STORE.save("fefo_restock");
+      setMsg("msg2", "Đã lưu lệnh LCH2026112803, cập nhật tồn kho → quầy kệ & ghi Audit Log!");
+    }
+
+    function setMsg(id, text) {
+      document.getElementById(id).textContent = text;
+    }
+  </script>
+</body>
+</html>
